@@ -124,12 +124,12 @@ export async function handleAuthRoute(request, env) {
     const now = Math.floor(Date.now()/1000);
     const payload = b64url(enc.encode(JSON.stringify({role,staffId,iat:now,exp:now+SESSION_SECONDS,nonce:crypto.randomUUID()})));
     const sig = await signature(payload, env.SESSION_SIGNING_SECRET);
-    const cookie = COOKIE + "=" + encodeURIComponent(payload + "." + sig) + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + SESSION_SECONDS;
+    const cookie = COOKIE + "=" + encodeURIComponent(payload + "." + sig) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_SECONDS;
     if (staffId) await env.DB.prepare("UPDATE auth_staff SET last_login_at=CURRENT_TIMESTAMP WHERE id=?").bind(staffId).run();
     return response({ok:true,role,expires_at:now+SESSION_SECONDS},200,{"Set-Cookie":cookie});
   }
   if (path === "/api/auth/logout" && request.method === "POST") {
-    return response({ok:true},200,{"Set-Cookie":COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"});
+    return response({ok:true},200,{"Set-Cookie":COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"});
   }
   if (path === "/api/auth/me" && request.method === "GET") {
     const session = await getSession(request, env);

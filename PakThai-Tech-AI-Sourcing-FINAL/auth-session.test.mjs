@@ -31,7 +31,7 @@ assert.equal(login.status,200,"owner login succeeds");
 const cookie = login.headers.get("set-cookie");
 assert.match(cookie,/HttpOnly/);
 assert.match(cookie,/Secure/);
-assert.match(cookie,/SameSite=Strict/);
+assert.match(cookie,/SameSite=Lax/);
 const tokenCookie = cookie.split(";")[0];
 const me = await handleAuthRoute(new Request("https://example.test/api/auth/me",{headers:{cookie:tokenCookie}}),env);
 assert.equal((await me.json()).role,"owner","session persists through signed cookie");

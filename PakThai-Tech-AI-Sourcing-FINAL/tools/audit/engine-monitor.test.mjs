@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import test from "node:test";
 import worker from "../../src/worker.js";
 
@@ -51,7 +51,7 @@ test("engine monitor is Owner-protected and reports safe read-only status fields
 
 
 test("Master Plan feature center exposes status buttons for U1-U6", async () => {
-  const response = await worker.fetch(new Request("https://worker.test/"), env);
+  const response = await worker.fetch(new Request("https://worker.test/owner"), env);
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.ok(html.includes("Master Plan - Feature Control Center"));
@@ -69,7 +69,7 @@ test("Master Plan feature center exposes status buttons for U1-U6", async () => 
 
 
 test("Voice Assistant reads live WhatsApp and Owner Browser Push status without sending messages", async () => {
-  const response = await worker.fetch(new Request("https://worker.test/"), env);
+  const response = await worker.fetch(new Request("https://worker.test/owner"), env);
   const html = await response.text();
   assert.ok(html.includes("/api/notifications/whatsapp-diagnostics"));
   assert.ok(html.includes("/api/browser-push/config"));
@@ -80,7 +80,7 @@ test("Voice Assistant reads live WhatsApp and Owner Browser Push status without 
 
 
 test("evidence priority scores are visible for buyer and market discovery", async () => {
-  const response = await worker.fetch(new Request("https://worker.test/"), env);
+  const response = await worker.fetch(new Request("https://worker.test/owner"), env);
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.ok(html.includes("function leadEvidenceScore(x,kind,all)"));
@@ -91,7 +91,7 @@ test("evidence priority scores are visible for buyer and market discovery", asyn
 });
 
 test('U4 status accurately distinguishes basic Store comparison from advanced specs', async () => {
-  const response = await worker.fetch(new Request('https://worker.test/'), env);
+  const response = await worker.fetch(new Request('https://worker.test/owner'), env);
   const html = await response.text();
   assert.ok(html.includes('PARTIAL - BASIC COMPARISON DEPLOYED'));
   assert.ok(html.includes('missing specs are never inferred'));

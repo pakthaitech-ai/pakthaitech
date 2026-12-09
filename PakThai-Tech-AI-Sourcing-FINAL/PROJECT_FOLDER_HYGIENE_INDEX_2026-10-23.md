@@ -55,3 +55,7 @@ D:\\pakthai\\PakThai-Tech-AI-Sourcing-FINAL
 - `FINAL_SOURCE_OF_TRUTH.md` remains in the project root as the single canonical source-of-truth document. `NEXT_SESSION_START_HERE.md` also remains at root as the quick-start entry point; `RELEASE_LOG.md` remains at root as deployment/change history.
 - Active `wrangler.jsonc`, `package.json`, `package-lock.json`, source code, tests, runtime/dependency folders, backups, and lead-data archives were not moved because their paths or contents can be operationally important.
 - Final completion report is intentionally deferred until the project work is completed; then create a dated report based on checks actually performed and verified.
+
+
+## 2026-11-18 — Root test-log housekeeping
+Six loose root test logs (audit-test*.log and social-publisher-test.log) were moved, not deleted, to OLD_REPORTS\TEST_LOG_ARCHIVE_2026-11-18. Source backups, OLD_HANDOFF, OLD_REPAIR_FILES, OLD_REPORTS and OLD_WORKER_BACKUPS were preserved. Current social handoff: FINALs\PAKTHAI_SOCIAL_MEDIA_ENGINE_HANDOFF_2026-11-18.md.

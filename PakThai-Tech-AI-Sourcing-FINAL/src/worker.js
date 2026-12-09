@@ -1,4 +1,9 @@
 import { handleGmailOAuth } from './gmail-oauth.js';
+import { handleMetaOAuth } from './meta-oauth.js';
+import { handleTikTokOAuth } from './tiktok-oauth.js';
+import { handleYouTubeOAuth } from './youtube-oauth.js';
+import { handleThreadsOAuth } from './threads-oauth.js';
+import { handleGoogleBusinessOAuth } from './google-business-oauth.js';
 import { handleTelegramNotifications } from './telegram-notifications.js';
 import { notifyOwnerOfCustomerRequest } from './owner-request-alerts.js';
 import { queuePartnerLeadNotification } from './partner-notifications.js';
@@ -18,9 +23,16 @@ import { handleWhatsAppSend } from './whatsapp-sender.js';
 import { handleWhatsAppPartnerInbound, sendQueuedPartnerLeadInFreeWindow } from './whatsapp-free-window.js';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { handleTwilioSms } from './twilio-sms.js';
+import { handleSocialPublishingPage, handleSocialPublishingRequest, handleSocialImageProxy, runScheduledSocialDraft, runScheduledSocialPublisher } from './social-publishing.js';
+import { handleAIAdvertisingPage, handleAIAdvertisingRequest } from './ai-advertising.js';
+import { handleOwnerPublicityPage, handleOwnerPublicityRequest } from './owner-publicity.js';
+import { handleSaasPublicRoute } from './saas-core.js';
+import { publicBrandPage } from './public-brand.js';
+import { termsOfUsePage } from './terms-of-use.js';
+import { privacyPolicyPage } from './privacy-policy.js';
 
 // Owner review - no active country partner: preserve the explicit Owner-review fallback when routing has no active partner.
-const BROWSER_PUSH_SW = `self.addEventListener('push',event=>{let d={};try{d=event.data?event.data.json():{}}catch(_){d={body:event.data?event.data.text():'You have a PakThai Tech update.'}};event.waitUntil(self.registration.showNotification(String(d.title||'PAKTHAI TECH'),{body:String(d.body||'You have a new owner dashboard update.'),icon:'https://pakthai-tech-store.pages.dev/icons/icon-192.png',badge:'https://pakthai-tech-store.pages.dev/icons/icon-192.png',data:{url:'/'},tag:'pakthai-owner-update',renotify:false}));});self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const all=await clients.matchAll({type:'window',includeUncontrolled:true});for(const c of all){if(new URL(c.url).origin===self.location.origin){await c.focus();return;}}await clients.openWindow('/');})());});`;
+const BROWSER_PUSH_SW = `self.addEventListener('push',event=>{let d={};try{d=event.data?event.data.json():{}}catch(_){d={body:event.data?event.data.text():'You have a PakThai Tech update.'}};event.waitUntil(self.registration.showNotification(String(d.title||'PAKTHAI TECH'),{body:String(d.body||'You have a new owner dashboard update.'),icon:'https://pakthai-tech-store.pages.dev/icons/icon-192.png',badge:'https://pakthai-tech-store.pages.dev/icons/icon-192.png',data:{url:'/'},tag:'pakthai-owner-update',renotify:false}));});self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const all=await clients.matchAll({type:'window',includeUncontrolled:true});for(const c of all){if(new URL(c.url).origin===self.location.origin){await c.focus();return;}}await clients.openWindow('/owner');})());});`;
 
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -1360,7 +1372,7 @@ label{font-size:13px;font-weight:600}
 <p>Read-only assistant. Use the microphone where supported, or type a command. It will not approve orders, change settings, or send messages.</p>
 <div class="grid">
 <div><label>Type a command</label><input id="voiceCommand" placeholder="e.g. system status / catalog sync status / pending approvals / Gmail status"><button onclick="runVoiceCommand(document.getElementById('voiceCommand').value)">Run Command</button><button class="alt" onclick="startVoiceInput()">Start Voice Input</button></div>
-<div><label>Assistant result</label><div id="voiceResult" class="card" aria-live="polite">Ready. Try "system status", "catalog sync status", or "pending approvals".</div></div>
+<div><label>Assistant result</label><div id="voiceResult" class="card" aria-live="polite">Ready. Try "system status", "catalog sync status", or "pending approvals".</div><div style="margin-top:10px"><button type="button" class="alt" onclick="openInternetSearch()">Internet Search (Google)</button> <button type="button" class="alt" onclick="openFacebookMarketplaceSearch()">Facebook Marketplace</button><p style="font-size:12px;color:#666;margin:5px 0 0">Opens Google or Facebook Marketplace results using the text in the command box.</p></div></div>
 </div>
 <p id="voiceSupport" style="color:#666;font-size:13px">Voice recognition availability will be checked by your browser.</p>
 </section>
@@ -1505,7 +1517,23 @@ async function setCustomerApproval(id,decision){
 function show(id){for(const x of ['dashboard','seller','opportunity','history','opportunitiesPage','buyercenter','voicecenter','partnersPage','discoverycenter']){const el=document.getElementById(x);if(el)el.style.display=x===id?'block':'none'} if(id==='opportunitiesPage')loadOpportunitiesPage();if(id==='buyercenter')loadBuyerCenter();if(id==='voicecenter')checkVoiceSupport();if(id==='partnersPage'){loadSourcingPartners();loadGmailMailbox();loadWhatsAppMailbox();loadWhatsAppStatus();loadOutboundQueue();}}
 async function loadStoreAnalytics(){show('dashboard');const box=document.getElementById('upgradeFeatureDetails');if(!box)return;box.textContent='Loading Store Analytics...';try{const data=await api('/api/store-analytics');if(!data||!data.ok)throw new Error(data?.error||'Analytics endpoint unavailable');const totals={};(data.totals||[]).forEach(x=>{totals[x.event_name]=Number(x.total)||0;});const labels=[['page_view','Page views'],['product_search','Product searches'],['category_filter','Category filters'],['product_view','Product views'],['inquiry_start','Inquiry starts'],['inquiry_submit','Successfully submitted inquiries'],['inquiry_failure','Failed inquiry submissions'],['chat_open','Chat opens'],['builder_quote','PC builder quote starts']];box.innerHTML='<h4>Store Analytics - last 30 days</h4><p>Live aggregate counts only. Raw search text, contact details and raw IP addresses are not stored; hashed rate-limit tokens expire within 24 hours.</p><table><tr><th>Event</th><th>Count</th></tr>'+labels.map(x=>'<tr><td>'+x[1]+'</td><td>'+Number(totals[x[0]]||0)+'</td></tr>').join('')+'</table><p>Events begin counting after the Store deployment; older activity is not reconstructed.</p>';}catch(e){box.textContent='Store Analytics could not load: '+String(e.message||e)+'. Please confirm Owner login and retry.';}}
 
-function checkVoiceSupport(){
+function openInternetSearch(){
+ const input=document.getElementById('voiceCommand');
+ const q=String(input?.value||'').trim();
+ const out=document.getElementById('voiceResult');
+ if(!q){if(out)out.textContent='Please type a search phrase first, then press Internet Search (Google).';input?.focus();return;}
+ const url='https://www.google.com/search?q='+encodeURIComponent(q);
+ const opened=window.open(url,'_blank','noopener,noreferrer');
+ if(!opened&&out)out.textContent='Your browser blocked the new tab. Allow pop-ups for this site, then try Internet Search (Google) again.';
+}
+function openFacebookMarketplaceSearch(){
+ const input=document.getElementById('voiceCommand');
+ const q=String(input?.value||'').trim();
+ const out=document.getElementById('voiceResult');
+ const url=q?'https://www.facebook.com/marketplace/search/?query='+encodeURIComponent(q):'https://www.facebook.com/marketplace/';
+ const opened=window.open(url,'_blank','noopener,noreferrer');
+ if(!opened&&out)out.textContent='Your browser blocked the new tab. Allow pop-ups for this site, then try Facebook Marketplace again.';
+}function checkVoiceSupport(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  const el=document.getElementById('voiceSupport');
  if(el)el.textContent=SR?'Voice input available in this browser. Typed commands also work.':'Voice input is not supported here; use the typed command box.';
@@ -1529,7 +1557,7 @@ async function runVoiceCommand(raw){
  try{
    if(/^(help|commands|what can you do)$/.test(cmd)){
    out.textContent='Available read-only commands: system status; AI Source status; check status; catalog sync status; pending approvals; Gmail status; WhatsApp status; browser push status; buyer/seller summary; product count; seller count; opportunity count. You can type a short phrase or use the microphone.';
-   }else if(/^(system status|status system|status check|check status|status|pakthai status|pakthai tech status|ai source status|source status|health check|how is the system|system health)$/.test(cmd)){
+   }else if(/^(system status|status system|status check|check status|status|pakthai status|pakthai tech status|ai source status|ai sourcing status|ai sourcing engine status|sourcing engine status|engine status|source status|health check|system check|check system|overall status|dashboard status|system report|how is the system|how is pakthai|is system online|is engine running|system health)$/.test(cmd)){
    const [h,d,c]=await Promise.all([api('/api/health'),api('/api/dashboard'),api('/api/controls')]);
    out.textContent='System: '+(h.ok?'ONLINE':'CHECK REQUIRED')+'; products '+(d.summary?.products??'?')+', sellers '+(d.summary?.sellers??'?')+', buyers '+(d.summary?.buyers??'?')+', opportunities '+(d.summary?.opportunities??'?')+'. Owner approval: '+(c.controls?.owner_approval_required?'REQUIRED':'CHECK REQUIRED')+'.';
    }else if(/catalog|sync status|catalog sync/.test(cmd)){
@@ -1558,10 +1586,68 @@ async function runVoiceCommand(raw){
    const d=await api('/api/dashboard');out.textContent='Recorded sourcing opportunities: '+(d.summary?.opportunities??'not reported')+'. No opportunities are created by this read-only command.';
    }else if(/buyer|seller|opportunity|buyers|sellers|summary|record count/.test(cmd)){
    const d=await api('/api/dashboard');const s=d.summary||{};
-   out.textContent='Products '+(s.products??'?')+'; sellers '+(s.sellers??'?')+'; buyers '+(s.buyers??'?')+'; active requirements '+(s.active_requirements??'?')+'; matches '+(s.buyer_matches??'?')+'; opportunities '+(s.opportunities??'?')+'.';
-  }else{
-   out.textContent='I did not match that phrase. Try: system status, AI Source status, check status, catalog sync status, pending approvals, Gmail status, WhatsApp status, browser push status, buyer/seller summary, product count, seller count, or opportunity count. Type help to list commands.';
-  }
+   out.textContent='Products '+(s.products??'?')+'; sellers '+(s.sellers??'?')+'; buyers '+(s.buyers??'?')+'; active requirements '+(s.active_requirements??'?')+'; matches '+(s.buyer_matches??'?')+'; opportunities '+(s.opportunities??'?')+'.';   }else{
+    const q=cmd.replace(/^(please|can you|could you|find|search|show me|show|look for|tell me about|where is|what is|what are|how many)\s+/i,'').trim();
+    const normalized=q.toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+    const words=normalized.split(' ').filter(x=>x.length>1&&!['the','and','for','with','from','that','this','are','was','were','please','show','find','search','about','list','all','any','in','on','of','to','is','me','my','price','prices','cost','rate','rates','how','much','near','at','best','buy','buying','contact','stock','export','wholesale','wholesaler','supplier','vendor','factory'].includes(x));
+    const hasGpu=/\b(graphics? card|gpu|geforce|radeon|video card)\b/.test(normalized);
+    const capacity=(normalized.match(/\b(\d{1,3})\s?gb\b/)||[])[1];
+    const locationTerms=['thailand','bangkok','pakistan','karachi','lahore','faisalabad','chiang mai','phuket','south korea','seoul','incheon','busan'];
+    const requestedLocations=locationTerms.filter(x=>normalized.includes(x));
+    const productIntent=hasGpu||/\b(product|catalog|item|sku|phone|laptop|computer|ram|ssd|iphone|samsung|processor|cpu)\b/.test(normalized);
+    const sellerIntent=/\b(seller|supplier|vendor|factory|wholesaler)\b/.test(normalized);
+    const buyerIntent=/\b(buyer|customer|client|requirement|demand)\b/.test(normalized);
+    const opportunityIntent=/\b(opportunity|deal|match)\b/.test(normalized);
+    const orderIntent=/\b(order|purchase|quotation|quote|delivery)\b/.test(normalized);
+    const sources=[['Products','/api/products',['products','items']],['Sellers','/api/sellers',['sellers']],['Buyers','/api/buyers',['buyers']],['Buyer requirements','/api/buyer-requirements',['requirements','buyer_requirements']],['Opportunities','/api/opportunities',['opportunities']],['Orders','/api/orders',['orders']],['Quotations','/api/quotations',['quotations']],['Purchases','/api/purchases',['purchases']]];
+    const wanted=[]; if(productIntent)wanted.push(...sources.filter(x=>x[0]==='Products')); if(sellerIntent||/\b(wholesale|wholesaler|supplier|vendor|factory|distributor)\b/.test(normalized))wanted.push(...sources.filter(x=>x[0]==='Sellers')); if(buyerIntent)wanted.push(...sources.filter(x=>['Buyers','Buyer requirements'].includes(x[0]))); if(opportunityIntent)wanted.push(...sources.filter(x=>x[0]==='Opportunities')); if(orderIntent)wanted.push(...sources.filter(x=>['Orders','Quotations','Purchases'].includes(x[0]))); if(!wanted.length)wanted.push(...sources);
+    const results=await Promise.allSettled(wanted.map(async([label,path,keys])=>({label,data:await api(path),keys})));
+    const rows=[];
+    for(const result of results){
+      if(result.status!=='fulfilled')continue;
+      const {label,data,keys}=result.value;
+      let arr=Array.isArray(data)?data:null;
+      if(!arr){for(const key of keys){if(Array.isArray(data?.[key])){arr=data[key];break;}}}
+      if(!arr&&data&&typeof data==='object'){const candidate=Object.values(data).find(Array.isArray);if(candidate)arr=candidate;}
+      for(const item of(arr||[])){
+        if(!item||typeof item!=='object')continue;
+        const hay=JSON.stringify(item).toLowerCase();
+        const title=String(item.title||item.product_title||item.name||'').toLowerCase();
+        const category=String(item.category||'').toLowerCase();
+        if(hasGpu&&!(/graphics? cards?|gpu|video cards?/.test(category)||/graphics? card|geforce|radeon rx|video card/.test(title)))continue;
+        if(capacity&&!new RegExp('(^|[^0-9])'+capacity+'\\s?gb([^a-z0-9]|$)','i').test(hay))continue;
+        let score=0;
+        for(const w of words){if(hay.includes(w))score+=(/\d/.test(w)?5:1);}
+        if(hasGpu)score+=10;
+        if(capacity)score+=8;
+        if(requestedLocations.length){
+          const loc=[item.city,item.country,item.location,item.location_text,item.seller_country,item.seller_city].filter(Boolean).join(' ').toLowerCase();
+          const locationMatch=loc&&requestedLocations.some(x=>loc.includes(x));
+          if(label==='Sellers'&&!locationMatch)continue;
+          if(locationMatch)score+=6;
+        }
+        if(score>0)rows.push({label,item,score});
+      }
+    }
+    rows.sort((a,b)=>b.score-a.score);
+    const matches=rows.slice(0,8).map(({label,item})=>{
+      const name=item.title||item.product_title||item.name||item.seller_name||item.company_name||item.subject||item.id||'Record';
+      const details=[item.city,item.country,item.status,item.category,item.brand,item.sku,item.price_pkr?('PKR '+item.price_pkr):''].filter(Boolean).slice(0,4).join(' · ');
+      return label+': '+String(name).slice(0,100)+(details?' - '+String(details).slice(0,130):'');
+    });
+    const googleUrl='https://www.google.com/search?q='+encodeURIComponent(q);
+    const googleLink='<p style="margin-top:10px"><a href="'+googleUrl+'" target="_blank" rel="noopener noreferrer">Search this on Google ↗</a></p>';
+    if(matches.length){
+      const locationNote=requestedLocations.length?' Internal records are not proof of stock or seller presence in '+requestedLocations.join(', ')+'.':'';
+      out.innerHTML='<div>Dashboard results for <b>'+esc(q)+'</b> ('+rows.length+' relevant records):<br>'+matches.map(esc).join('<br>')+(rows.length>8?'<br>Showing first 8 matches.':'')+esc(locationNote)+'</div>'+googleLink;
+    }else if(!words.length){
+      const d=await api('/api/dashboard');const s=d.summary||{};
+      out.innerHTML='Dashboard overview - Products '+(s.products??'?')+'; Sellers '+(s.sellers??'?')+'; Buyers '+(s.buyers??'?')+'; Active requirements '+(s.active_requirements??'?')+'; Opportunities '+(s.opportunities??'?')+'; Orders '+(s.orders??'?')+'.'+googleLink;
+    }else{
+      const reason=capacity?'No dashboard product record explicitly lists '+capacity+'GB in its searchable fields.':hasGpu?'No graphics-card record matched the requested GPU category/specification.':'No relevant matching records found in the selected dashboard data.';
+      out.innerHTML=esc(reason)+' Google web search is available for broader current results.'+googleLink;
+    }
+   }
  }catch(e){out.textContent='Could not read status: '+String(e.message||e)+'. Please try again.';}
 }
 async function addSeller(){
@@ -4374,9 +4460,7 @@ async function runScheduledProspectDiscovery(env) {
   const job = jobs[cursor];
   try {
     const discovery = await job.run();
-    const screening = discovery?.ok !== false && env.AI?.run ? await runAIProspectScreening(env) : null;
-    const buyerScreening = discovery?.ok !== false && env.AI?.run ? await runAIBuyerProspectScreening(env) : null;
-    const result = { ok:discovery?.ok !== false && (!screening || screening.ok) && (!buyerScreening || buyerScreening.ok), paused:false, job:job.key, cursor, next_cursor:(cursor+1)%jobs.length, discovery:discovery||null, screening:screening||null, buyer_screening:buyerScreening||null, ran_at:new Date().toISOString() };
+    const result = { ok:discovery?.ok !== false, paused:false, job:job.key, cursor, next_cursor:(cursor+1)%jobs.length, discovery:discovery||null, ran_at:new Date().toISOString() };
     await env.DB.batch([
       env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind("prospect_discovery_cursor",String((cursor+1)%jobs.length)),
       env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind("prospect_discovery_last_status",JSON.stringify(result))
@@ -4493,13 +4577,24 @@ async function handleBrowserPush(request, env, authorization) {
 
 export default {
   async scheduled(event, env, ctx) {
-    // Keep the existing three free-plan cron triggers. Run one real discovery job per hour
-    // so all five markets rotate every five hours without parallel public-map bursts.
+    // Keep three cron triggers but stagger hourly work into separate Worker invocations.
     const cron = String(event?.cron || "").trim();
-    if (cron === "0 * * * *") {
-      ctx.waitUntil(runGmailAutoReply(env));
-      ctx.waitUntil(runScheduledProspectDiscovery(env));
-      ctx.waitUntil(runScheduledPhase2(env));
+    if (cron === "*/10 * * * *") {
+      const minute = new Date(Number(event?.scheduledTime || Date.now())).getUTCMinutes();
+      if (minute === 0) {
+        ctx.waitUntil(runScheduledProspectDiscovery(env));
+        ctx.waitUntil(runScheduledSocialDraft(env));
+      } else if (minute === 10) {
+        ctx.waitUntil(runAIProspectScreening(env));
+      } else if (minute === 20) {
+        ctx.waitUntil(runAIBuyerProspectScreening(env));
+      } else if (minute === 30) {
+        ctx.waitUntil(runScheduledPhase2(env));
+      } else if (minute === 40) {
+        ctx.waitUntil(runGmailAutoReply(env));
+      } else if (minute === 50) {
+        ctx.waitUntil(runScheduledSocialPublisher(env, new Date(Number(event?.scheduledTime || Date.now()))));
+      }
       return;
     }
     if (cron === "0 4 * * *") {
@@ -4514,6 +4609,12 @@ export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
+      if (url.pathname === '/social-media-image') { const imageResponse = await handleSocialImageProxy(request); if (imageResponse) return imageResponse; }
+      if (request.method === 'GET' && url.pathname === '/tiktokH1cNJqaNBdF4NTgRoPWOzAJLxnxypx3R.txt') return new Response('tiktok-developers-site-verification=H1cNJqaNBdF4NTgRoPWOzAJLxnxypx3R', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', ...SECURITY_HEADERS } });
+      if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/mission')) return new Response(publicBrandPage(), { headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS, 'Cache-Control': 'public, max-age=300' } });
+      if (request.method === 'GET' && url.pathname === '/terms-of-use') return new Response(termsOfUsePage(), { headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS, 'Cache-Control': 'public, max-age=3600' } });
+      if (request.method === 'GET' && url.pathname === '/privacy-policy') return new Response(privacyPolicyPage(), { headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS, 'Cache-Control': 'public, max-age=3600' } });
+      if (request.method === 'GET' && url.pathname === '/owner') return new Response(HTML, { headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS, 'Content-Security-Policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://pakthai-ai-sourcing.pakthaitech.workers.dev https://pakthai-tech-store.pages.dev; font-src 'self' data: https:; frame-src https://go.crisp.chat https://client.crisp.chat" } });
       // WhatsApp status webhook is public only for Meta's verification/callback; POST signatures are validated.
       if (request.method === 'GET' && url.pathname === '/sw.js') return new Response(BROWSER_PUSH_SW,{headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'no-cache','service-worker-allowed':'/',...SECURITY_HEADERS}});
       if (url.pathname === '/webhooks/whatsapp') return await handleWhatsAppWebhook(request, env);
@@ -4596,12 +4697,24 @@ export default {
           return json({ ok: false, error: "Catalog temporarily unavailable" }, 503);
         }
       }
+      const saasPublicResponse = await handleSaasPublicRoute(request, env); if (saasPublicResponse) return saasPublicResponse;
       const authResponse = await handleAuthRoute(request, env); if (authResponse) return authResponse;
+      const tiktokOAuthResponse = await handleTikTokOAuth(request, env); if (tiktokOAuthResponse) return tiktokOAuthResponse;
+      const youtubeOAuthResponse = await handleYouTubeOAuth(request, env); if (youtubeOAuthResponse) return youtubeOAuthResponse;
+      const threadsOAuthResponse = await handleThreadsOAuth(request, env); if (threadsOAuthResponse) return threadsOAuthResponse;
+      const googleBusinessOAuthResponse = await handleGoogleBusinessOAuth(request, env); if (googleBusinessOAuthResponse) return googleBusinessOAuthResponse;
+      const metaOAuthResponse = await handleMetaOAuth(request, env); if (metaOAuthResponse) return metaOAuthResponse;
       const authorization = await authorizeRequest(request, env);
       if (!authorization.allowed) return json({ok:false,error:authorization.error}, authorization.status || 401);
+      const ownerPublicityPage = await handleOwnerPublicityPage(request, env); if (ownerPublicityPage) return ownerPublicityPage;
+      const aiAdvertisingPage = await handleAIAdvertisingPage(request, env); if (aiAdvertisingPage) return aiAdvertisingPage;
+      const socialPublishingPage = await handleSocialPublishingPage(request, env); if (socialPublishingPage) return socialPublishingPage;
       if (url.pathname === '/api/store-analytics' && request.method === 'GET') return await handleStoreAnalytics(request, env);
       const oauthResponse = await handleGmailOAuth(request, env); if (oauthResponse) return oauthResponse;
       if (url.pathname.startsWith('/api/browser-push/')) return await handleBrowserPush(request, env, authorization);
+      const ownerPublicityResponse = await handleOwnerPublicityRequest(request, env); if (ownerPublicityResponse) return ownerPublicityResponse;
+      const aiAdvertisingResponse = await handleAIAdvertisingRequest(request, env); if (aiAdvertisingResponse) return aiAdvertisingResponse;
+      const socialPublishingResponse = await handleSocialPublishingRequest(request, env); if (socialPublishingResponse) return socialPublishingResponse;
       const buyerDiscoveryResponse = await handleBuyerDiscoveryRequest(request, env); if (buyerDiscoveryResponse) return buyerDiscoveryResponse;
       const sellerDiscoveryResponse = await handleSellerDiscoveryRequest(request, env); if (sellerDiscoveryResponse) return sellerDiscoveryResponse;
       const koreaSellerDiscoveryResponse = await handleKoreaSellerDiscoveryRequest(request, env); if (koreaSellerDiscoveryResponse) return koreaSellerDiscoveryResponse;
@@ -4632,4 +4745,3 @@ if (url.pathname.startsWith("/api/opportunity-from-seller-match")) return await 
     }
   }
 };
-

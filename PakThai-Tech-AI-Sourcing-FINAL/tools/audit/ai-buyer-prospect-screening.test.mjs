@@ -86,8 +86,8 @@ test("screening processes a bounded batch and persists progress for later schedu
   }));
   const ctx = makeEnv({ rows });
   const result = await runAIBuyerProspectScreening(ctx.env);
-  assert.equal(result.processed, 4);
-  assert.equal(result.remaining_unassessed, 4);
+  assert.equal(result.processed, 1);
+  assert.equal(result.remaining_unassessed, 7);
   assert.equal(result.status, "in_progress");
   assert.ok(ctx.writes.some(x => x.sql.includes("buyer_screening_last_status")));
 });
@@ -124,7 +124,31 @@ test("buyer screening falls back when the primary model returns empty output", a
     return models.length === 1 ? { response: "" } : { response: "Potential buyer fit: high\nEvidence: IT reseller listing.\nBuyer intent evidence: Not provided.\nMissing checks: demand and contacts.\nSuggested next step: verify." };
   };
   const result = await runAIBuyerProspectScreening(ctx.env);
-  assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.2-1b-instruct"]);
+  assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it", "@cf/qwen/qwen3.8-27b"]);
   assert.equal(result.ok, true);
   assert.equal(result.high_fit, 1);
+});
+
+test("buyer screening does not retry another model when the invocation subrequest limit is hit", async () => {
+  const ctx = makeEnv();
+  const models = [];
+  ctx.env.AI.run = async model => { models.push(model); throw new Error("Too many subrequests by single Worker invocation."); };
+  const result = await runAIBuyerProspectScreening(ctx.env);
+  assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(result.failed, 1);
+  assert.match(result.last_error, /too many subrequests/i);
+});
+
+test("buyer screening disables Gemma thinking and uses low fallback reasoning", async () => {
+  const ctx = makeEnv({ assessment: "" });
+  const calls = [];
+  ctx.env.AI.run = async (model, options) => {
+    calls.push({ model, options });
+    return calls.length === 1
+      ? { response: "" }
+      : { response: "Potential buyer fit: medium\nEvidence: possible channel.\nBuyer intent evidence: none.\nMissing checks: demand.\nSuggested next step: review." };
+  };
+  await runAIBuyerProspectScreening(ctx.env);
+  assert.equal(calls[0].options.chat_template_kwargs.enable_thinking, false);
+  assert.equal(calls[1].options.reasoning_effort, "low");
 });

@@ -8,6 +8,7 @@
     "EMAIL_AUTO_REPLY_ENABLED": "false",
     "WHATSAPP_AUTOMATION_ENABLED": "false",
     "VAPID_PUBLIC_KEY": "BE99XW8PVfT2WXPTuTyvxpoIaXGESeaGY84HS4pK5d0LYrq8duIOL4F8zns-DEvESIxkstP4DjY7LyhiDwDji9w",
+    "THREADS_APP_ID": "4646635632250200",
     "VAPID_SUBJECT": "mailto:pakthaitech@gmail.com"
   },
   "ai": {
@@ -32,7 +33,7 @@
     "crons": [
       "0 2 * * *",
       "0 4 * * *",
-      "0 * * * *"
+      "*/10 * * * *"
     ]
   },
   "d1_databases": [

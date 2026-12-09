@@ -1,5 +1,6 @@
 
-const SOURCE='https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/catalog';
+// Use the same-origin Pages Function proxy. This avoids browser CORS/network policy failures while keeping the Worker catalog public and read-only.
+const SOURCE='/catalog';
 const ANALYTICS='https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/store-analytics';
 function trackStoreEvent(event){try{if(!['page_view','product_search','category_filter','product_view','inquiry_start','inquiry_submit','inquiry_failure','chat_open','builder_quote'].includes(event))return;fetch(ANALYTICS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event}),keepalive:true,mode:'cors'}).catch(()=>{});}catch(_){}}
 const state={products:[],category:'All',compareIds:[]};

@@ -84,10 +84,13 @@ test('store offers side-by-side comparison using only live catalog fields', () =
   assert.match(html, /id=\"comparePanel\"/);
 });
 
-test('store cache version is bumped with the current comparison app', () => {
+test('store catalog uses same-origin Pages proxy and invalidates the stale service-worker shell', () => {
+  const app = read(store + 'app.js');
   const sw = read(store + 'sw.js');
   const html = read(store + 'index.html');
-  assert.ok(sw.includes('pakthai-store-shell-v3'));
-  assert.ok(sw.includes('/app.js?v=20261028-product-compare-1'));
-  assert.ok(html.includes('/app.js?v=20261028-product-compare-1'));
+  assert.match(app, /const SOURCE='\/catalog';/);
+  assert.doesNotMatch(app, /const SOURCE='https:\/\/pakthai-ai-sourcing\.pakthaitech\.workers\.dev\/api\/catalog';/);
+  assert.ok(sw.includes('pakthai-store-shell-v4'));
+  assert.ok(sw.includes('/app.js?v=20261207-catalog-proxy-1'));
+  assert.ok(html.includes('/app.js?v=20261207-catalog-proxy-1'));
 });

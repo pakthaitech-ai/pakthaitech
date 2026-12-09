@@ -1,7 +1,7 @@
 // Multi-turn, catalog-grounded Gmail negotiation assistant.
 // Public catalog prices are indicative only; final commercial commitments remain Owner-only.
 const PRIMARY_MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const FALLBACK_MODEL = "@cf/meta/llama-3.2-1b-instruct";
+const FALLBACK_MODEL = "@cf/qwen/qwen3.8-27b";
 
 function extractText(response) {
   const candidates = [response?.response,response?.result?.response,response?.result?.output,response?.output_text,response?.generated_text,response?.choices?.[0]?.message?.content,response?.result?.choices?.[0]?.message?.content,response?.content?.[0]?.text,response?.result?.content?.[0]?.text];

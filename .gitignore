@@ -23,3 +23,15 @@ current-screen.png
 *.exe
 *.msi
 *.winmd
+
+# Release safety: keep historical snapshots, backups, and one-off diagnostics local
+**/backups/
+**/_snapshots/
+**/_MASTER_CONTROL/snapshot/
+**/*.bak
+**/*.bak-*
+**/*.pre-*
+**/.live-payment-smoke.html
+**/social-d1-audit-output.txt
+**/ai-model-diagnostic.*
+**/readonly-*.sql

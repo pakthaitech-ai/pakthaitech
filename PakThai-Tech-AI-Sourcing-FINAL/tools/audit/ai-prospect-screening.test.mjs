@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runAIProspectScreening } from "../../src/ai-prospect-screening.js";
 
-function makeEnv({ assessment, country = "Thailand", title = "Bangkok Computer Parts Distributor" } = {}) {
+function makeEnv({ assessment, country = "Thailand", title = "Bangkok Computer Parts Distributor", prospects } = {}) {
   const writes = [];
   let linkedSellerId = null;
   const row = { id: 9, title, url: "https://supplier.example", domain: "supplier.example", snippet: "Computer components distributor", search_query: "IT supplier Bangkok", country, owner_notes: "", linked_seller_id: null };
+  const inputRows = prospects || [row];
   const db = {
     prepare(sql) {
       let params = [];
@@ -23,7 +24,10 @@ function makeEnv({ assessment, country = "Thailand", title = "Bangkok Computer P
           return null;
         },
         async all() {
-          if (sql.includes("FROM external_prospects") && sql.includes("SELECT id,title")) return { results: [{ ...row, linked_seller_id: linkedSellerId }] };
+          if (sql.includes("FROM external_prospects") && sql.includes("SELECT id,title")) {
+            const limit = Number(sql.match(/LIMIT\s+(\d+)/i)?.[1] || inputRows.length);
+            return { results: inputRows.slice(0, limit).map(item => ({ ...item, linked_seller_id: item.linked_seller_id || linkedSellerId })) };
+          }
           return { results: [] };
         }
       };
@@ -68,7 +72,7 @@ test("high relevance with unsupported or missing country does not create a selle
   assert.equal(ctx.writes.some(x => x.sql.includes("INSERT INTO sellers")), false);
 });
 
-test("deprecated/empty primary response falls back to the supported Llama 3.2 model", async () => {
+test("deprecated/empty primary response falls back to the configured supported model", async () => {
   const ctx = makeEnv({ assessment: "" });
   const models = [];
   ctx.env.AI.run = async (model) => {
@@ -77,7 +81,44 @@ test("deprecated/empty primary response falls back to the supported Llama 3.2 mo
     return { response: "Relevance: high\nEvidence: Computer parts distributor.\nMissing checks: identity, stock, price, export terms.\nSuggested next step: verify supplier details." };
   };
   const result = await runAIProspectScreening(ctx.env);
-  assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.2-1b-instruct"]);
+  assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it", "@cf/qwen/qwen3.8-27b"]);
   assert.equal(result.ok, true);
   assert.equal(result.pending_sellers_created, 1);
+});
+
+test("seller screening caps each invocation at two prospects", async () => {
+  const prospects = Array.from({ length: 5 }, (_, i) => ({
+    id: i + 1, title: "Computer Parts Supplier " + i, url: "https://supplier" + i + ".example",
+    domain: "supplier" + i + ".example", snippet: "Computer hardware supplier",
+    search_query: "computer supplier", country: "Thailand", owner_notes: "", linked_seller_id: null
+  }));
+  const assessment = "Relevance: low\nEvidence: Not enough detail.\nMissing checks: business activity.\nSuggested next step: verify.";
+  const ctx = makeEnv({ assessment, prospects });
+  let calls = 0;
+  ctx.env.AI.run = async () => { calls++; return { response: assessment }; };
+  const result = await runAIProspectScreening(ctx.env);
+  assert.equal(calls, 2);
+  assert.equal(result.processed, 2);
+});
+
+test("seller screening stops fallback retries when the invocation subrequest limit is hit", async () => {
+  const ctx = makeEnv({ assessment: "" });
+  const models = [];
+  ctx.env.AI.run = async model => { models.push(model); throw new Error("Too many subrequests by single Worker invocation."); };
+  const result = await runAIProspectScreening(ctx.env);
+  assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(result.failed, 1);
+  assert.match(result.last_error, /too many subrequests/i);
+});
+
+test("seller screening disables Gemma thinking and uses low fallback reasoning", async () => {
+  const ctx = makeEnv({ assessment: "Relevance: low\nEvidence: Limited.\nMissing checks: verify.\nSuggested next step: owner review." });
+  const calls = [];
+  ctx.env.AI.run = async (model, options) => {
+    calls.push({ model, options });
+    return { response: calls.length === 1 ? "" : "Relevance: low\nEvidence: Limited.\nMissing checks: verify.\nSuggested next step: owner review." };
+  };
+  await runAIProspectScreening(ctx.env);
+  assert.equal(calls[0].options.chat_template_kwargs.enable_thinking, false);
+  assert.equal(calls[1].options.reasoning_effort, "low");
 });

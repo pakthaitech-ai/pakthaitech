@@ -57,3 +57,14 @@ Store catalog recovery — 2026-10-10
 - Backup: `index.html.pre-catalog-outage-20261010.bak`.
 - Deployed Pages preview: `https://f85d634f.pakthai-tech-store.pages.dev`; production alias: `https://pakthai-tech-store.pages.dev/`.
 - Live checks after deployment: homepage HTTP 200; `/catalog` HTTP 200 and JSON; Worker API HTTP 200, 362 products, 222 in stock. Inline scripts passed syntax checks. No Worker redeploy, D1 writes, catalog sync, purchases, payments, or outbound messages performed.
+
+## Bank Alfalah payment QR update — 2026-11-17
+- Replaced the public Payment section's former Raast/EasyPaisa QR, Till ID and Telenor Microfinance Bank details with the owner-verified Bank Alfalah Islamic QR.
+- Public page displays Bank Alfalah Limited, account title WAQAR AHMAD and only the last four account digits; the full IBAN/account details are not printed in page HTML or frontend JavaScript.
+- New asset: `assets/bank-alfalah-payment-qr.png`. Its QR payload was decoded from the owner's supplied, owner-verified image and regenerated without changing the payment payload.
+- Old public QR asset archived at `_snapshots/pre-bank-alfalah-payment-20261117/raast-easypaisa-qr.png` and removed from the deployable public assets directory.
+- Local backup: `index.html.pre-bank-alfalah-payment-20261117.bak`.
+- Preview deployment: `https://bank-alfalah-qr-preview-2026.pakthai-tech-store.pages.dev`.
+- Production deployment: `https://4f6b291c.pakthai-tech-store.pages.dev` (production alias: `https://pakthai-tech-store.pages.dev/`).
+- Production smoke check: storefront returned HTTP 200; new QR asset returned HTTP 200 with Content-Type image/png. No payment was initiated and no payment webhook/automatic verification was added.
+- The QR is intentionally public as a payment destination. It is not an authentication credential. Never expose PINs, OTPs, passwords, full account details in frontend code, or customer payment credentials.

@@ -1,6 +1,6 @@
-# PAKTHAI TECH â€” FINAL SOURCE OF TRUTH
-Last verified/updated: 2026-10-27 (Asia/Karachi) â€” incremental Engine Monitor release; other statuses remain evidence-bounded
-Status: Current baseline; see the latest live-review entry below before changing files.
+# PAKTHAI TECH — FINAL SOURCE OF TRUTH
+Last verified/updated: 2026-12-09 (Asia/Karachi)
+Current operational handoff: `FINALs\PAKTHAI_FINAL_MASTER_HANDOFF_2026-12-09.md` — this is the current single start point. Older dated handoffs are archived under `FINALs\_ARCHIVE_OLD_HANDOFFS` and are historical evidence only.
 Project root: `D:\pakthai\PakThai-Tech-AI-Sourcing-FINAL` (historical `D:\Horse 2\...` references refer to the former checkout)
 Store: https://pakthai-tech-store.pages.dev/
 Worker: https://pakthai-ai-sourcing.pakthaitech.workers.dev/
@@ -662,7 +662,7 @@ The Owner dashboard now contains a Master Plan Feature Control Center with butto
 ## 2026-10-27 — U2 evidence score increment
 The Owner Buyer Discovery and market prospect tables now display an explainable 0–100 evidence-priority hint. Factors: topical relevance, source traceability, contact evidence, location evidence, recency and possible duplicate penalty. It is a heuristic for sorting/review only, not proof of buyer intent or verified lead quality. It does not auto-qualify leads, create opportunities or send messages. Deployed Worker version: `bc652ffb-d909-4f81-bf13-6ed0bc42dcc1`. Pre-deploy full suite 137/137 and inline validation passed; post-deploy live smoke confirmed: health HTTP 200, catalog HTTP 200 with 467 products, dashboard HTML HTTP 200, score functions and table headers present. Focused tests 3/3 passed.
 
-## 2026-10-27 � U2 status-label correction
+## 2026-10-27 � U2 status-label correction
 - Corrected Feature Control Center U2 card and detail panel: `NOT IMPLEMENTED` is replaced with `PARTIAL - HEURISTIC DEPLOYED`, matching the already deployed evidence-priority hint.
 - Regression test updated; focused engine-monitor suite 3/3 PASS; `node --check src/worker.js` PASS; Wrangler dry-run PASS.
 - Deployment: `c17548af-5a42-450b-bab5-276819d789ff`.
@@ -670,7 +670,7 @@ The Owner Buyer Discovery and market prospect tables now display an explainable 
 - Note: `.validate-inline.mjs` failed its pre-existing dashboard phrase assertion during this correction, so it was not counted as passing. The focused regression tests and post-deploy smoke passed. A full `node --test` from the repository root also traverses historical snapshot tests with missing relative imports; do not treat that broad run as the project suite.
 - WhatsApp automation remains disabled; cron schedules unchanged; no outbound messages or commercial actions were triggered.
 
-## 2026-10-27 � Voice & Quick Status command usability fix
+## 2026-10-27 � Voice & Quick Status command usability fix
 - Root cause: the read-only command parser had a narrow exact phrase matcher; unknown-but-reasonable phrases immediately showed `Command not recognized`, although the module was present.
 - Added command normalization for repeated whitespace/punctuation, `help`/`commands`, aliases such as `AI Source status`, `PakThai status`, `check status`, and read-only `product count`, `seller count`, `opportunity count` queries. Improved the unknown-command hint.
 - Backup: `_MASTER_CONTROL\snapshot\pre-voice-command-fix-20261027-192902\worker.js`.
@@ -698,14 +698,14 @@ The Owner Buyer Discovery and market prospect tables now display an explainable 
 - U3 Store Analytics remains NOT VERIFIED / NOT ENABLED; live Store HTML and `app.js` have no analytics beacon or event instrumentation. Browser reader still fails for authenticated Cloudflare/Google tabs. Owner Browser Push visible self-test receipt and Gmail recipient delivery remain NOT TESTED / NOT VERIFIED. Do not claim either delivery occurred.
 - WhatsApp automation remains `false`; no WhatsApp/email message sent during this follow-up. Zero cost/FX rates remain NOT CONFIGURED. Existing Cron schedules remain unchanged.
 
-## 2026-10-27 � Owner-only Browser Push test isolation fix
+## 2026-10-27 � Owner-only Browser Push test isolation fix
 - Safety issue found: the prior `/api/browser-push/test` selected up to 10 active subscriptions, despite the UI saying this was a local Owner-only test. Do not use the old dialog before refreshing.
 - Fixed dashboard test action to read the current browser's `navigator.serviceWorker.ready` subscription and send only its endpoint with explicit Owner confirmation. Backend now validates that endpoint and selects at most one matching active subscription (`WHERE endpoint=? ... LIMIT 1`). No endpoint means the request fails closed; it cannot broadcast to other saved subscriptions.
 - Added regression assertions in `tools/audit/security-hardening.test.mjs` for current-browser endpoint and exact-endpoint selection.
 - Backup directory: `_MASTER_CONTROL/snapshot/pre-owner-only-push-test-20261027-205519` (includes prior worker source and tests).
 - `node --check src/worker.js` passed; full `npm.cmd test` passed 137/137; `.validate-inline.mjs` passed (dashboard HTTP 200; 2 inline scripts checked); Wrangler dry-run passed (580.58 KiB / 129.44 KiB gzip).
 - Deployed successfully. Current Worker version ID: `0536eeaa-0292-4b68-8c6a-741ade78e16d`. Cron schedules remain `0 2 * * *`, `0 4 * * *`, `0 * * * *`. `WHATSAPP_AUTOMATION_ENABLED=false`; no customer/partner notification was sent.
-- Final push receipt is still pending. User must refresh the signed-in Owner tab (Ctrl+F5), use �Enable this browser� if needed, then run the setup-test prompt. The new deployed code will target only that browser subscription. Push-service acceptance is still not proof that the OS displayed the notification.
+- Final push receipt is still pending. User must refresh the signed-in Owner tab (Ctrl+F5), use �Enable this browser� if needed, then run the setup-test prompt. The new deployed code will target only that browser subscription. Push-service acceptance is still not proof that the OS displayed the notification.
 - The previously shown `Could not enable browser push: Failed to fetch` remains to be retested after a hard refresh; it may be stale page state or a transient network request failure. Do not claim activation or notification receipt until the status changes and a visible notification is confirmed.
 
 
@@ -789,3 +789,87 @@ The Owner Buyer Discovery and market prospect tables now display an explainable 
 - Latest daily audit workflow commit: `243c7b8`; it uses the local `D:\pakthai` checkout, system Node/npm, a clean-main and ancestry guard, and strict dependency audit exit codes.
 - Latest GitHub run `43892271305` (#9) was queued without runner assignment at final check. Runner service is Running / Automatic, but a non-admin remote session cannot restart the service.
 - Local audit results remain PASS: 149/149 tests; production and full npm audits 0 vulnerabilities; Wrangler dry-run PASS. Do not mark GitHub self-hosted execution as verified until run #9 or a subsequent run completes successfully.
+
+
+## 2026-11-17 — Self-hosted GitHub Actions and operational audit VERIFIED
+- GitHub Actions daily source audit run #19 (`44005048568`) completed successfully on the Windows self-hosted runner `DESKTOP-MRO7VUR`; the prior push run #18 (`43896273216`) also succeeded on that runner. Runner service is `Running` / `Automatic`.
+- Local validation: `npm test` 149/149 PASS; dashboard inline validation PASS (HTTP 200, two scripts); production `npm audit --omit=dev` found 0 vulnerabilities; Wrangler 4.163.0 dry-run PASS (591.35 KiB / 131.71 KiB gzip). Local full npm audit had a registry TLS/network failure, but the complete audit step in GitHub run #19 succeeded. No vulnerability count is inferred from that remote step's green status alone.
+- Live read-only checks: Worker health 200 / ok=true; public catalog 200 / 497 products; Store homepage and app.js 200; Store CSP, HSTS, X-Frame-Options DENY and nosniff headers present. Unauthenticated private seller and Store Analytics routes returned 401; support-chat GET returned 405 as expected.
+- Tracked-file high-confidence secret scan clear. Root .gitignore excludes local Google client-secret JSON files; their contents were not read. No tracked path segments ending dot/space or tracked paths over 240 characters. Three pre-existing local snapshot folder names ending in a dot still cause non-fatal Git warnings; preserved unchanged.
+- No Worker/Pages deployment, D1 production write, outbound email/WhatsApp, quote, order, purchase, billing or provider-setting change was made.
+- IMPORTANT future deployment gate: current local `wrangler.jsonc` sets `EMAIL_AUTO_REPLY_ENABLED=true`; the hourly Cron calls code that can send eligible inbound Gmail replies (with filtering, deduplication and a 10-per-24-hour cap). Wrangler deployment history's latest active Worker version remains `768a3f5f-1616-49c8-9399-f934bb5c524b` dated 2026-10-28, before the 2026-11-16 source/config update. This auto-reply path is therefore not included in the latest deployed version shown by Wrangler. Owner must decide whether it should remain enabled before any future Worker deployment. WhatsApp automation remains false.
+- Detailed evidence: `_MASTER_CONTROL/reports/DAILY_SOURCE_SECURITY_AUDIT_2026-11-17.md`.
+
+## 2026-11-17 — Social Publishing Engine foundation (LOCAL ONLY; NOT DEPLOYED)
+- Added local module `src\social-publishing.js` and Owner-only page `/social-publishing`.
+- The local module defines Facebook, Instagram, TikTok, YouTube, Threads and Google Business Profile; creates catalog-grounded daily drafts and video scripts; uses existing hourly Cron at 12:00 Asia/Karachi; enforces one post/platform/day and 14-day product rotation; records drafts/runs in D1 when deployed.
+- Owner-only APIs: `/api/social-publishing/status`, `/drafts`, `/generate`; `/publish` deliberately fails closed with HTTP 409 until official OAuth/API integrations, platform reviews and media assets are verified.
+- TikTok and YouTube require real video assets; Instagram requires an image/video asset. Do not claim auto-publishing is enabled.
+- Validation: full local suite 165/165 PASS; dashboard inline validation PASS; JS syntax PASS; Wrangler dry-run PASS. Git CLI unavailable in the remote shell; no diff check performed.
+- Backup: `backups\social-publishing-prebuild-20261117_134638`. No production deployment, D1 write, OAuth app change, social post, billing or paid action.
+- Plan: `SOCIAL_PUBLISHING_ENGINE_PLAN.md`.
+
+
+## 2026-11-18 — Social publishing handoff and project checkpoint
+- Canonical current handoff: FINALs/PAKTHAI_SOCIAL_MEDIA_ENGINE_HANDOFF_2026-11-18.md. Read it before continuing social integrations; it supersedes stale Nov 17 readiness notes.
+- Production D1 confirms Facebook Page Pakthai TECH, Facebook user Pak Thai, and Instagram @pakthai.tech connections, all marked connected with expected scopes. Tokens were not read.
+- TikTok Developer app pakthai tech is In review per Owner-provided portal state. TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET secret names exist; no TikTok account connection row is present yet. Direct Post stays disabled.
+- Production D1 has six 2026-11-18 social drafts (Facebook, Instagram, TikTok, YouTube, Threads, Google Business Profile); none were published. Instagram needs image media; TikTok and YouTube need video assets.
+- Validation: npm test 182/182 PASS including inline dashboard validation; Wrangler dry-run PASS (739.07 KiB / 167.79 KiB gzip). Live root, health, catalog, Terms and Privacy routes HTTP 200; unauthenticated social status API HTTP 401 as expected.
+- Wrangler dry-run shows EMAIL_AUTO_REPLY_ENABLED=false and WHATSAPP_AUTOMATION_ENABLED=false; Cron expressions unchanged. No production deploy, social publish, billing change or external message occurred in this handoff.
+- Local-only UI cleanup: corrected two Social Publishing dashboard labels to “Generate drafts now”; backup saved in backups/handoff-prep-20261118. Six loose root test logs moved (not deleted) to OLD_REPORTS/TEST_LOG_ARCHIVE_2026-11-18.
+- Git CLI unavailable in remote PowerShell; git status/diff checks were not possible. SaaS workspace remains blocked by missing saas_auth_rate_limits table; public signup remains closed. See handoff for details and next steps.
+
+## 2026-11-19 — TikTok upload hardening checkpoint (LOCAL ONLY)
+- Latest social-engine engineering report: `FINALs\TIKTOK_OAUTH_UPLOAD_HARDENING_2026-11-19.md`; chronological detail is in `RELEASE_LOG.md`.
+- Added nine mocked TikTok OAuth/Inbox-upload integration tests. Full suite is now 191/191 PASS; dedicated TikTok suite 9/9 PASS; dashboard inline validation PASS; Wrangler dry-run PASS (746.76 KiB / 170.11 KiB gzip).
+- Fixed a reproduced concurrent duplicate-upload race by atomically claiming the saved TikTok draft before provider calls. Upload redirects are rejected. Errors after claim remain fail-closed as `upload_failed_needs_review` until Owner inspection; do not blindly retry.
+- This is local-only and NOT DEPLOYED. TikTok app review was not refreshed; last Owner-provided state on 2026-11-18 was In review. No TikTok account consent, connection, real upload or public post occurred. Direct Post remains disabled. Production deployment still requires explicit Owner approval.
+
+## 2026-11-19 — YouTube OAuth foundation checkpoint (LOCAL ONLY)
+- Current report: `FINALs\YOUTUBE_OAUTH_FOUNDATION_2026-11-19.md`; chronological entry: `RELEASE_LOG.md`.
+- Owner-only YouTube OAuth start/status and Google callback are implemented locally in `src\youtube-oauth.js`; `src\worker.js` dispatches them; social dashboard shows YouTube connection state and Connect YouTube link.
+- Requests only `https://www.googleapis.com/auth/youtube.upload`, validates short-lived one-time hashed state, stores the refresh token encrypted using the existing AES-GCM helper, and exposes no token values. Status explicitly says publishing is disabled. No resumable video upload code yet.
+- Validation: dedicated tests 7/7; full suite 198/198; syntax checks PASS; dashboard inline validation PASS; Wrangler dry-run PASS (757.51 KiB / 171.51 KiB gzip). No deployment.
+- Google Console must add exact Authorized redirect URI `https://pakthai-ai-sourcing.pakthaitech.workers.dev/oauth/youtube/callback` to the existing Google OAuth Web client without removing the Gmail callback. Confirm YouTube Data API v3 enabled and Owner/test account allowed for youtube.upload.
+- No OAuth consent, account connection, video upload, publication, production D1 write or external side effect. Deployment requires explicit Owner approval. Next: confirm Google Console setup, obtain deployment approval, then connect and verify youtube.upload before implementing resumable upload.
+
+- Google OAuth readiness: read-only Wrangler secret inventory confirms GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and META_TOKEN_ENCRYPTION_KEY secret names exist; values were not accessed. If the Google OAuth app is External + Testing, Google states non-basic-scope authorizations and offline refresh tokens expire after seven days. Check Audience/Publishing status; adding a new sensitive/restricted scope to an already verified app can require re-verification and may affect consent UX for the existing Gmail OAuth client.
+
+
+## 2026-11-19 — Latest social status: YouTube OAuth connected; private upload prepared locally
+- Owner completed Google OAuth. Production status confirmed YouTube connected and refresh token encrypted; no video uploaded or published by the OAuth step.
+- New YouTube private resumable-upload implementation and dashboard control are local-only, not yet deployed. See `FINALs/YOUTUBE_PRIVATE_UPLOAD_2026-11-19.md`.
+- Upload behavior: Owner confirmation required; 5–64 MB MP4/MOV/WebM; resumable 8 MiB chunks; encrypted session URL; SHA-256 same-file resume; duplicate/concurrency guards; max 5/day local safety cap; `privacyStatus=private` hardcoded. No Public, Unlisted, scheduling, or auto-publish path.
+- Final validation complete: 206/206 tests PASS; dashboard inline validation PASS; Wrangler dry-run PASS (774.88 KiB / 175.18 KiB gzip). Deployment still requires explicit Owner approval. Production page will not show the upload control until deployment.
+- Google External + Testing OAuth refresh grants may expire after seven days; reconnect if refresh fails. Keep app in Testing; do not press Publish app or change verification settings without separate review.
+
+
+## 2026-11-19 — Social publishing next release (LOCAL ONLY)
+- Target clarified: five organic drafts per platform daily, across six platforms = 30/day when five eligible catalog products exist; 12:00 Pakistan time; no paid ads or auto-publish. Current local implementation validated at 212/212 tests and Wrangler dry-run PASS.
+- Threads OAuth and Google Business Profile OAuth foundations are locally implemented; neither account is yet confirmed connected in production. Google Business API project approval is a separate external gate.
+- Production still runs previous deployment until explicit Owner approval for this release. TikTok review update expected in two days.
+- Detailed report: FINALs/SOCIAL_5_DAILY_THREADS_GBP_2026-11-19.md.
+
+## 2026-11-19 — Current production checkpoint and tomorrow's resume point
+- **Canonical handoff:** `FINALs/PAKTHAI_CURRENT_HANDOFF_2026-11-19.md`. Read this first; it supersedes older social handoff deployment-status statements.
+- Approved social-engine release is deployed to production Worker version `05f95b01-4d66-4549-ab4d-642d12a46642`. Bundle 796.19 KiB / 178.11 KiB gzip. Smoke: root, health and catalog 200; unauthenticated Owner-only social/Threads/Google Business endpoints return expected 401/403.
+- Deployed target: up to five distinct organic product drafts per platform per Pakistan date across six platforms (up to 30/day when five eligible catalog products exist). No paid ads, boosts or auto-publish. Facebook manual approval; YouTube private-only; TikTok Inbox draft only; public YouTube and TikTok Direct Post remain off.
+- Threads API settings saved in Meta Developer: app ID 4646635632250200, display name PAKTHAI TECH, exact callback `https://pakthai-ai-sourcing.pakthaitech.workers.dev/oauth/threads/callback`; app secret exists but was not read. `threads_basic` and `threads_content_publish` were Ready for testing.
+- Threads tester invite for `pakthai.tech` appears under Threads Website permissions → Invites as PAKTHAI TECH. Clicking its title opened the privacy-policy link; no Accept button was visible. **Tester acceptance and Threads OAuth connection are not confirmed.** Tomorrow inspect Active vs Invites, then Connect Threads from authenticated Owner dashboard only after acceptance is confirmed.
+- YouTube OAuth is connected; the latest deployment includes Owner-confirmed PRIVATE resumable upload. Verify dashboard control after refresh; no upload has been reported in this checkpoint.
+- Google Business Profile still needs redirect URI, business.manage scope and separate Google API project approval.
+- TikTok app review was last reported In review; expected update around 2026-11-21. No repeated polling or credential reset.
+- No further deploy is authorized by this checkpoint. Keep auto-publish, paid ads, boosts, TikTok Direct Post, public YouTube and WhatsApp/email automation disabled.
+
+
+## 2026-12-04 — Production release fact
+Latest explicitly approved production deployment is Worker version `d13dd872-d224-4035-bff7-f8a1ccf16a70` at 100% traffic. Full tests 212/212 PASS, inline dashboard validation PASS, Wrangler dry-run PASS; production smoke `/`, `/api/health`, `/api/catalog`=200. Owner-only routes return expected unauthenticated 401/403. Canonical continuation file: `FINALs/PAKTHAI_CURRENT_HANDOFF_2026-12-04.md`. Threads tester acceptance/connection is still pending verification. Preserve all local uncommitted changes.
+
+
+## 2026-12-04 — Threads OAuth correction release
+Latest Worker version `977e5cc3-4aae-47e7-a775-58306fe2ec63` deployed at 100% traffic after 212/212 tests and dry-run PASS. Threads OAuth now uses the dedicated Threads App ID configured as `THREADS_APP_ID`; correct consent flow opens. Current Threads status is app configured but not connected, awaiting explicit Owner consent on the open Threads consent page. No publishing action occurred. See `FINALs/PAKTHAI_CURRENT_HANDOFF_2026-12-04.md` latest section.
+
+
+## 2026-12-04 — Latest review release
+Latest Worker production version `cc43aee8-af73-4032-8ab6-b8a7e7c397c6`. Tests 212/212, inline validation and dry-run PASS; root/health/catalog/Terms/Privacy HTTP 200; expected unauthenticated Social Publishing 401. Terms now defines PakThai Tech/we/us/our and shared Store icon appears in favicon and header on root, Terms, Privacy. TikTok portal status Rejected Dec 2; web fixes deployed but app revision still awaits Owner submission. AI fallback now Qwen 3.8 27B; buyer screening batch limit=1. Threads dedicated `THREADS_APP_SECRET` is not configured; general Meta secret untouched; do not OAuth retry until dedicated secret is entered securely. See canonical handoff `FINALs/PAKTHAI_CURRENT_HANDOFF_2026-12-04.md`.

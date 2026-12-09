@@ -4,4 +4,6 @@ _snapshots/
 *.bak
 *.pre-*
 *.ps1
+*.smoke.html
+.live-payment-smoke.html
 README.md

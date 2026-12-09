@@ -1,5 +1,5 @@
-const CACHE_NAME = "pakthai-store-shell-v3";
-const SHELL = ["/", "/app.js?v=20261028-product-compare-1", "/manifest.webmanifest", "/icon.svg?v=6", "/icons/icon-192.png?v=6"];
+const CACHE_NAME = "pakthai-store-shell-v4";
+const SHELL = ["/", "/app.js?v=20261207-catalog-proxy-1", "/manifest.webmanifest", "/icon.svg?v=6", "/icons/icon-192.png?v=6"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
