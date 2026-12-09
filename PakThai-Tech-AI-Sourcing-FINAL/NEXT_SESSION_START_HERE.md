@@ -1,25 +1,29 @@
 # NEXT SESSION — START HERE
-Updated: 2026-12-07 (Asia/Karachi)
+Updated: 2026-12-09 (Asia/Karachi)
 
-Read first: FINALs/PAKTHAI_CURRENT_HANDOFF_2026-12-07.md
-This is the single current operational handoff. Older dated handoffs are historical only.
+Read first: FINALs/PAKTHAI_FINAL_MASTER_HANDOFF_2026-12-09.md
+This is the single current operational handoff. Older dated operational handoffs are archived; master plans and security/provider evidence remain historical references.
 
-## Confirmed production / local checks
-- Store catalog same-origin Pages fix deployed to Pages Production main, deployment feaa9fa9-a1c2-4ff2-9d13-55bb9675cd44.
-- Store uses same-origin /catalog, app cache-bust 20261207-catalog-proxy-1, Service Worker shell cache v4; live root, app.js, sw.js and catalog were HTTP 200; catalog returns 500 public-safe products.
-- Full local suite 220/220 PASS; inline dashboard validation PASS. This is not proof that production AI screening passed.
-- Live Owner dashboard (Dec 7): catalog sync COMPLETE (last batch saved 9); AI seller screening FAILED and buyer screening FAILED with generic “Primary and fallback AI models returned no usable assessment”; Pakistan discovery 10/10, Thailand 5/5, Korea 4/4; phase 2 COMPLETE.
-- Live real records: buyers 0, requirements 0, sellers 8, opportunities 0. Prospect leads are unverified (Pakistan 33, Thai 115, Korea 106, market buyer total 221 unreviewed; seller prospects 207). No verified demand/offer currently supports an opportunity.
+## Current release
+- Git release commits: 17ede43 (full reviewed source/test/docs release), 83a1a5e (image-transform error diagnostics).
+- Production Worker version: 67adc683-dbc4-4514-b983-82e70ad7f8bc; deployment succeeded.
+- Full npm suite: 232 passed, 0 failed; dashboard inline validator passed (2 scripts); Wrangler dry-run passed (835.83 KiB / 186.26 KiB gzip).
+- Live health, Store root, catalog and Bank Alfalah QR returned HTTP 200. Old RAAST QR path returns 404 as intended.
+- Public Shopify-only social image endpoint verified HTTP 200 and image/jpeg; it converts original catalog WebP to JPEG without substituting product photos.
 
-## Next task — diagnose AI screening safely
-1. Inspect src/ai-prospect-screening.js, src/ai-buyer-prospect-screening.js and their focused tests.
-2. Add safe bounded diagnostics for response envelope keys/type and provider error code (never log prospect prompt/PII, credentials, tokens, or raw AI payload).
-3. Test expected Cloudflare AI response formats and fallback. Model IDs Gemma 4 26B and Qwen 3.8 27B are listed in current Cloudflare docs; do not assume IDs invalid.
-4. Review the exact diff, run focused and full tests + inline validation + Wrangler dry-run. Deploy Worker only if isolated, reviewed changes and release gates pass; current working tree has many unrelated changes, so do not blanket deploy.
-5. Use an Owner-approved controlled screening check; verify updated live monitor. Never bulk-promote prospects or fabricate buyer/seller records, offers, requirements or opportunities.
+## Current engine state / verify next scheduled run
+- Seller/buyer AI screening previously failed because production fallback model was deprecated and Gemma thinking consumed the short output budget. New model settings are deployed; scheduled live run at 17:45/17:55 PKT must be checked in D1 Owner status keys ai_screening_last_status and buyer_screening_last_status.
+- Real buyers 0, active requirements 0, sellers 8 pending, opportunities 0. 221 buyer prospects and 207 seller prospects remain unverified; no fake leads, offers or requirements.
+- WhatsApp remains NOT_VERIFIED and automation OFF. Owner approval still required for quotes, prices, orders and customer outreach.
 
-## Safety / no-go
-- Meta WhatsApp: CONNECTED, quality GREEN, code NOT_VERIFIED; support case pending. Do not request SMS/voice, call /register, disconnect or re-register. Automated WhatsApp remains paused.
-- Owner approval always required for quotes, prices, orders and commitments. No automatic messages or social posts during diagnostics.
-- Preserve working tree: no git reset/clean, broad deletion, blanket commit or unrelated Worker deploy. Never expose secrets.
-- Store browser: Ctrl+F5 if not yet refreshed; confirm “Live catalog connected” and 500 products.
+## Social publishing
+- Five product slots/day rotate through 500 catalog products and wrap after the last eligible ID.
+- Facebook, Instagram and Threads organic publisher now deployed at 12:50, 14:50, 16:50, 18:50, 20:50 PKT. Instagram/Threads connections exist; check provider post IDs/permalinks after next slots.
+- TikTok Production portal history shows a Dec 9 17:17 PKT Recalled submission event and Draft/Submit for review state, conflicting with the earlier In Review notice. Do not assume approval is pending or approved; review demo Download.mp4 content was not inspected. Sandbox connected but no upload record; no local video asset found.
+- YouTube OAuth connected and private resumable upload code exists, but no video asset or public scheduled upload. X/Google Business remain provider-gated.
+- Paid campaigns/boosts, WhatsApp/Gmail auto outreach, TikTok Direct Post and public YouTube publishing remain OFF.
+
+## Monetization / safe release
+- Store browsing and PakThai Owner entitlement are free. Paid SaaS tiers are proposed; public signup/billing remains OFF pending Safepay merchant onboarding, billing webhooks, security and beta gates. No customer charge or completed order was verified.
+- Store Pages already has current catalog proxy and payment QR; do not redeploy Pages unless new Store changes are made.
+- Keep backups/snapshots/diagnostic outputs excluded from Git and Pages. Never expose secrets. User authorized necessary deployment; no repeated permission request needed.
