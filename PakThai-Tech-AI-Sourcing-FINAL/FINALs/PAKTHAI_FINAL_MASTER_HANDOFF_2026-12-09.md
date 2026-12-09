@@ -1,67 +1,55 @@
 # PAKTHAI TECH — FINAL MASTER HANDOFF
-Updated: 2026-12-09 (Asia/Karachi)
-Single current start point for Store, AI Sourcing Engine, Social Publishing, customer funnel and provider approvals.
+Updated: 2026-12-09 (Pakistan time)
+Canonical resume file: FINALs/PAKTHAI_FINAL_MASTER_HANDOFF_2026-12-09.md
+Git project root: D:\pakthai
 
-## Project age and release record
-- Current Windows project roots: D:\pakthai\PakThai-Tech-AI-Sourcing-FINAL and D:\pakthai\PakThai-Store-DEPLOY.
-- Engine package file created 2026-10-03; work has been active for over two months. Main Git base commit is older than the current feature tree; staged changes are being captured in a release commit.
-- Pre-release source backup: backups/pre-master-plan-release-20261209. Historical backup/snapshot files remain local and excluded from Git/Pages release bundles.
-- Owner has authorized required deployments. Do not ask for repeated permission; preserve fail-closed release gates and never expose secret values.
+## Executive status
+The previously deployed Worker release (Cloudflare version 67adc683-dbc4-4514-b983-82e70ad7f8bc, 100% traffic per release log) contains the AI model settings fix and the Facebook/Instagram/Threads organic publisher. Live screening has now run successfully after that deployment. A newer safe caption-repair commit (HEAD ab4d66a) passed tests and dry-run, but its deployment is currently blocked by repeated Cloudflare Workers API 500 errors; no claim that this commit is live.
 
-## 1. TikTok Developer review — latest open browser state
-- App name: pakthai tech. User pasted a review-backlog message saying the version is In Review.
-- The current Production version is Draft and the Submit for review button is present. History records Recalled submission by Developer on Dec 9 at 5:17 PM. The pasted In Review backlog notice refers to the earlier submitted version; the current version is not actively under review until submitted again. This session did not recall or submit it; the available browser connection is read-only.
-- Earlier history: rejection Dec 2; Rejected → Staging Dec 4. Review form includes a demo attachment named Download.mp4. Its actual contents have not been inspected here.
-- Products/scopes: Login Kit + Content Posting API, user.info.basic and video.upload. Production Direct Post remains OFF. Desired flow is creator Inbox draft, then creator manually reviews/publishes.
-- TikTok Sandbox account is connected in D1; Sandbox upload table has no successful upload record. Sandbox token expiry was Dec 6; code refreshes it on upload. No MP4/MOV/WebM asset was found in project/Downloads during this check, so no Sandbox upload could be performed.
-- Do not resubmit/revoke repeatedly or alter scopes blindly. Verify the review demo end-to-end, then submit the currently Draft version once from Developer Portal. Production approval is external and has no guaranteed ETA. Do not reveal app key/secret.
+## 1. TikTok — latest user-provided portal status
+The user reports the current pakthai tech app version shows IN REVIEW and TikTok's high-volume review-delay notice. This is provider review; the message gives no ETA and cannot be fixed by Worker code.
+- Login Kit + Content Posting API; requested user.info.basic and video.upload.
+- Intended posting mode is TikTok Inbox draft, creator manually edits/publishes; Direct Post remains OFF.
+- Production API approval and OAuth connection are separate. No production TikTok connection is confirmed in the production connection table.
+- Sandbox OAuth connection exists according to the latest project handoff; no sandbox upload record was found, and no local review video asset was found during prior inventory. Confirm the review demo file actually demonstrates website/domain, OAuth, upload, and Inbox draft.
+- Do not resubmit, recall, add scopes, or enable Direct Post while the user-visible portal says In Review. After approval, run one controlled Sandbox/production Inbox-draft upload and verify provider request ID/status.
+- Never store TikTok client secrets or tokens in this report.
 
-## 2. Live AI Sourcing Engine
-Owner dashboard last inspected:
-- Catalog sync PARTIAL, cursor 480, last batch 10, failures 0; catalog has 500 products.
-- Seller screening FAILED at 2026-12-09 11:10 UTC and Buyer screening FAILED at 10:20 UTC with generic “Primary and fallback AI models returned no usable assessment.”
-- Root cause identified in code/deployment history: production had the deprecated @cf/meta/llama-3.2-1b-instruct fallback (Cloudflare ended its response service Nov 20); Gemma 4 reasoning was enabled by default and could consume the short response budget. Local fix uses Gemma 4 with chat_template_kwargs.enable_thinking=false and supported Qwen 3.8 27B fallback with low reasoning. Tests assert these options. This fix is deployed in Worker version 67adc683-dbc4-4514-b983-82e70ad7f8bc. The first post-deploy scheduled seller/buyer screenings at 17:45/17:55 PKT still need live status verification.
-- Discovery produced public leads (latest dashboard: Pakistan 10, Thailand 5, Korea 4 in latest run). Buyer prospects 221; seller prospects 207. They are unverified leads, not customers or offers.
-- Actual Buyers 0; active Buyer Requirements 0; Sellers 8 pending/unverified; Opportunities 0. Matching cannot create genuine deals without a verified requirement and current offer.
-- WhatsApp sender is CONNECTED/quality GREEN but code status NOT_VERIFIED; support case pending. WhatsApp automation remains OFF. Do not request new codes/register/disconnect/re-register.
-- Customer pipeline is not yet fully automated: discovery → AI screening → Owner verification → Buyer/Requirement or verified Seller/Offer → matching → verified landed cost → Owner-approved quote → approved contact channel → order/delivery/history. Do not auto-promote prospects, fabricate demand, or send prices/commitments.
+## 2. AI Sourcing Engine — live recovery and remaining funnel
+Live Owner Dashboard / D1 after the deployed model fix:
+- Seller screening run at 2026-12-09 13:10 UTC: successful; 2 prospects assessed, 1 pending seller record created, 1 retained for more evidence.
+- Buyer screening run at 13:20 UTC: successful; 1 prospect assessed, no high-fit buyer established; held for Owner verification.
+- This confirms the generic Primary and fallback AI models returned no usable assessment error has recovered for these scheduled runs. It does not mean all leads are qualified.
+- Previously observed market pools: 221 buyer prospects and 207 seller prospects, unverified. Business counts at the latest baseline: buyers 0, active requirements 0, sellers 8 pending, opportunities 0. One pending seller was added by the successful screening run; never treat it as verified.
+- Catalog contains 500 products. Latest sync snapshot was PARTIAL at cursor 480; scheduled sync must complete and return COMPLETE.
+- The real safe funnel is public discovery → AI assessment → Owner verification → real Buyer/Requirement or verified Seller/current offer → matching → internal opportunity → verified landed cost → Owner-approved quote → approved communication → order/history. A public prospect or AI score is not a customer, purchase intent, stock, or an offer.
+- Store order/quote intake is available: request is sent to Owner review and offers a customer-initiated WhatsApp continuation. Customer orders/quotes/prices remain Owner-approved.
+- WhatsApp sender remains CONNECTED/quality GREEN but code status NOT_VERIFIED; automation is OFF and Meta support case remains open. Do not retry codes, register, disconnect, or re-register.
+- Gmail provider is configured; email auto-reply environment flag is false. Keep prospect outreach consent/Owner review gates; do not mass-email unverified leads.
 
-## 3. Store and payment QR
-- Store: https://pakthai-tech-store.pages.dev/
-- 500-product catalog and same-origin /catalog proxy are live.
-- Current Bank Alfalah QR asset returns HTTP 200; old RAAST/Easypaisa QR asset returns 404. Live store HTML points to current QR. This verifies the QR file is served, not a completed payment or automatic gateway checkout.
-- Store production already contains the catalog proxy and QR changes; no extra Pages deploy is required solely for these files. Keep payment confirmation/manual approval; no transaction was initiated.
-- A pre-release backup of index.html, app.js, sw.js and current QR was saved.
+## 3. Social publishing — schedule and platform scope
+- Product rotation selects five unique available catalog products per Pakistan date, stable ascending product ID, advances and wraps at the end. It creates five product-specific drafts for each of seven supported destinations; this is five product slots/day/platform, not five total drafts.
+- Live daily organic slots: 12:50, 14:50, 16:50, 18:50, 20:50 Pakistan time.
+- Latest successful Worker release includes Facebook, Instagram Professional, and Threads publisher integrations. Instagram/Threads use official API container → ready → publish → provider ID/permalink; connected Meta accounts/scopes were confirmed in release audit.
+- At the last live post audit, Facebook had three published posts for today; the remaining two daily slots are later. New Instagram/Threads provider receipts after the latest deploy were still pending at handoff; verify D1 provider ID/permalink after the next slot before claiming those posts published.
+- The product-specific caption/media guard and one-time correction for today's already-published generic Facebook captions are in commit ab4d66a. The repair only attempts posts whose caption starts with the old generic hook, checks the linked product is available, and verifies Graph's returned caption before updating D1. Prior live attempts reported Facebook Graph application does not have capability for edit; existing public posts may still require manual Page edit. No existing public post was deleted.
+- Facebook auto-publish is ON by Owner authorization. Paid boosts/ad spend are OFF. Organic schedule must never be described as paid ad delivery.
+- Other destinations: TikTok is Inbox-draft only pending app review + video asset; YouTube OAuth is connected and resumable private upload is implemented/tested, but quota/Owner approval gates remain and no scheduled public video publishing is confirmed; X and Google Business are draft/connection-gated. Do not claim all-platform auto-publishing until each provider publishes and returns a verified receipt.
 
-## 4. Organic Social Publishing
-- Daily rotation: next five available products in stable ascending catalog ID, cursor advances, wraps to first eligible product after the end. Daily duplicate guard. Five products per day means five product slots on each destination; draft generator makes one draft per product/platform.
-- Product image is sourced from its linked Store catalog row. Product-specific caption fixes replace the old generic PC-build caption. Publisher blocks caption/product mismatch and image mismatch.
-- Live Facebook schedule: 12:50, 14:50, 16:50, 18:50, 20:50 PKT. On Dec 9, D1 showed 3 Facebook posts published and 2 remaining drafts. Five drafts each were saved for Instagram, Threads, TikTok and YouTube.
-- Instagram and Threads are connected in the live Meta connection table. Deployed release adds official Graph API container→publish→permalink flows for Instagram and Threads; schedule selects one saved draft per slot and checks account scope, linked available product and caption. This is an organic post, not paid ad spend.
-- Store image URLs are often WebP. Instagram requires JPEG; local release adds a public, allowlisted Shopify-only Cloudflare image transform endpoint. Free Images plan includes 5,000 unique transformations/month; the five daily image posts produce about 150 distinct product transformations/month with caching. Proxy refuses other origins and fails closed unless response is JPEG.
-- Facebook, Instagram and Threads organic scheduled publisher is live in Worker version 67adc683-dbc4-4514-b983-82e70ad7f8bc at the five PKT slots; the first post-deploy provider receipts remain to be verified. This is explicitly Owner-authorized organic publishing. Paid campaigns/boosts remain OFF; budgets unset.
-- TikTok: only Inbox draft upload, Production app review not approved. YouTube: OAuth connected, resumable private upload route exists, but video asset/upload remains Owner/manual and private. X and Google Business remain drafts until provider permissions/API access are ready. Do not call these fully auto-publishing until provider receipts/permalinks prove it.
+## 4. Store, QR, customer paid/free model
+- Store Pages deployment is already live; catalog proxy and Bank Alfalah QR asset previously verified HTTP 200. Store has 500 products, same-origin /catalog, and order/quote intake. No Store Pages code changed in this review, so no Pages deployment is needed.
+- SaaS plan catalog exists: internal Owner plan free/unmetered; public Free; Starter PKR 999/month; Growth PKR 2,499/month; Agency PKR 6,999/month.
+- Paid SaaS billing is NOT live: public signup is disabled and API returns billing_live:false; no completed paid subscription/customer transaction was verified. The plan prices are catalog values, not a functioning checkout.
+- Bank QR is a manual payment method for Store/order flow, not proof of an automated recurring SaaS billing gateway. Do not enable paid subscriptions until merchant/provider, verified payment callback/webhook, refund/failed-payment handling, receipts, and Owner reconciliation are implemented and tested. Do not fabricate payment confirmation or change bank details.
 
-## 5. Customer monetization / public SaaS
-- PakThai Owner plan is free. Public SaaS plan design has a Free tier plus proposed Starter/Growth/Agency paid tiers; prices in old plan docs are proposals, not active checkout.
-- Public signup remains intentionally disabled. The master plan requires tenant-isolation/security, provider approvals, media/quota controls, Safepay merchant onboarding, signed billing/refund webhooks, legal/support and beta acceptance before public paid launch.
-- No live subscription billing or paid customer checkout was activated in this release. Do not charge customers or claim paid plans are working without payment gateway test/merchant approval.
-- Store customer inquiry/order request route exists, but no actual customer sale/order was evidenced in this audit.
+## 5. Deployment, tests, and Cloudflare error
+- Current tracked Git tree is clean; project root is D:\pakthai. Local browser profiles, OAuth client-secret JSONs, .env, logs, backups, one-off diagnostics and smoke pages are excluded by .gitignore and must stay outside release bundles. No secret values were read or exposed.
+- Full local suite: 234 tests passed, 0 failed. Dashboard inline validator passed (2 scripts; dashboard HTTP 200). Wrangler dry-run passed: 840.60 KiB / 187.23 KiB gzip.
+- Attempted deployment of HEAD ab4d66a three times (Wrangler 4.163.0 twice, then 4.172.1). Each failed before upload with Cloudflare API response GET /accounts/.../workers/services/pakthai-ai-sourcing -> 500 Internal Server Error (Ray IDs logged locally: a6745cd4ea808e3a-KHI, a6745d2a0ca2815b-KHI, a6745e0faec24b55-KHI). Cloudflare Workers was shown degraded on the official status page at audit time. This is a provider-side API failure, not a test or bundle error.
+- Live Worker and Store endpoints remain serving; no rollback or config changes were made. Retry deployment when Cloudflare API recovers, then verify deployed version/health and caption-repair status.
+- Do not run blanket Pages deploy or alter OAuth/payment/WhatsApp secrets to work around this API error.
 
-## 6. Local release validation
-- Full npm test suite: 232 passed, 0 failed, including AI model options, product-specific captions, Instagram/Threads API flow, image proxy safety and provider container error handling.
-- Inline dashboard validation passed (2 scripts).
-- Latest Wrangler dry-run passed; bundle 835.83 KiB / gzip 186.26 KiB. Production Worker version 67adc683-dbc4-4514-b983-82e70ad7f8bc is deployed.
-- Windows LF/CRLF notices are line-ending warnings, not test failures.
-- Temporary model/SQL diagnostics were removed. Secret values were not printed.
-
-## 7. Deployment sequence and state
-- Release contains source, tests, OAuth modules, SaaS code (public signup remains OFF), social publishers and Store QR tracking. No backup, one-off D1 audit output, secrets or temporary diagnostic files should be committed/deployed.
-- Worker deployment completed after 232/232 tests, dry-run and clean release commits 17ede43 and 83a1a5e. Live health and image transform verified HTTP 200/image/jpeg. Verify next scheduled AI assessment and Instagram/Threads provider post IDs/permalinks before claiming those live runs completed.
-- Store Pages is already live and should not be redeployed unless a new Store-specific change is made.
-- After deployment, verify AI screening and D1 status. If inference still fails, capture only bounded model/error metadata (no prospect PII or raw token) and pause bulk screening.
-- Do not turn on Gmail/WhatsApp auto-outreach, paid ads, direct TikTok post, public YouTube publishing or paid SaaS billing in this release.
-
-## 8. Handoff cleanup
-- This file is the current master handoff. Old dated operational handoffs are preserved under FINALs/_ARCHIVE_OLD_HANDOFFS; they are historical evidence.
-- Keep master plan, OAuth/provider approval notes, security reports and backups; do not delete them blindly.
+## 6. Handoff cleanup and actions not taken
+- Older duplicate dated handoffs were moved to FINALs/_ARCHIVE_OLD_HANDOFFS; audit evidence/backups were retained, not deleted.
+- No new social post, TikTok upload, paid ad spend, customer outreach, quote, order, or payment was initiated during this review. The next scheduled organic posts are controlled by the existing daily slots.
+- This report is the single current start point. Older FINAL handoffs are historical only.
