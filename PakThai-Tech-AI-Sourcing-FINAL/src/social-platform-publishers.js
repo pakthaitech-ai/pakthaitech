@@ -50,13 +50,17 @@ export async function handleSocialImageProxy(request, fetchImpl = fetch) {
   }
   try {
     const upstream = await fetchImpl(source.href, {
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(20000),
       cf: { image: { format: "jpeg", width: 1200, quality: 85, fit: "scale-down" } }
     });
-    if (!upstream.ok) return new Response("Catalog image transformation failed.", { status: 502 });
+    if (!upstream.ok) {
+      const upstreamStatus = upstream.status;
+      const detail = String(await upstream.text().catch(() => "")).replace(/[\\r\\n]+/g, " ").slice(0, 120);
+      return new Response("Catalog image transformation returned HTTP " + upstreamStatus + (detail ? ": " + detail : "."), { status: 502, headers: { "Cache-Control": "no-store" } });
+    }
     const contentType = String(upstream.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (contentType !== "image/jpeg") return new Response("Image transform did not return JPEG; publishing is blocked.", { status: 502 });
+    if (contentType !== "image/jpeg") return new Response("Image transform returned " + (contentType || "an unknown content type") + "; publishing is blocked.", { status: 502, headers: { "Cache-Control": "no-store" } });
     const headers = new Headers({
       "Content-Type": "image/jpeg",
       "Cache-Control": "public, max-age=86400, s-maxage=2592000",
@@ -66,8 +70,9 @@ export async function handleSocialImageProxy(request, fetchImpl = fetch) {
     const length = upstream.headers.get("content-length");
     if (length) headers.set("Content-Length", length);
     return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
-  } catch {
-    return new Response("Catalog image transform is unavailable; no alternate image was substituted.", { status: 502 });
+  } catch (error) {
+    const detail = String(error?.message || error).replace(/[\\r\\n]+/g, " ").slice(0, 160);
+    return new Response("Catalog image transform fetch failed: " + detail + ". No alternate image was substituted.", { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }
 
