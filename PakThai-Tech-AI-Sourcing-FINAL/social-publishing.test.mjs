@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot } from './src/social-publishing.js';
+import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, runFacebookCaptionRepair } from './src/social-publishing.js';
+import { encryptMetaToken } from './src/meta-oauth.js';
 
 test('social engine prepares one distinct draft for all seven requested destinations', () => {
   const drafts = buildPlatformDrafts({
@@ -86,3 +87,57 @@ test('GPU spotlight is product-relevant and no catalog media is substituted', ()
   assert.match(facebook.caption, /Graphics card spotlight/i);
   assert.equal(facebook.media_url, 'https://cdn.example.test/rtx.jpg');
 });
+
+test('one-time Facebook repair edits only today published generic captions and verifies Graph response', async () => {
+  const env={META_TOKEN_ENCRYPTION_KEY:Buffer.alloc(32,7).toString('base64url')};
+  const encrypted=await encryptMetaToken('test-page-token',env);
+  const rows=[
+    {id:610,platform_post_id:'fb-watch-1',caption:'Building or upgrading a PC? old caption',product_id:3482,title:'T800 Ultra Smart Watch – Bluetooth Calling',category:'SmartWatches',handle:'t800-ultra-smart-watch',image_url:'https://cdn.shopify.com/s/files/watch.webp',available:1},
+    {id:617,platform_post_id:'fb-earbuds-1',caption:'Building or upgrading a PC? old caption',product_id:3483,title:'Air 31 TWS Transparent Earbuds',category:'Peripherals',handle:'air-31-tws-transparent-earbuds',image_url:'https://cdn.shopify.com/s/files/earbuds.webp',available:1}
+  ];
+  const expected=new Map(rows.map(row=>[row.platform_post_id,buildPlatformDrafts(row).find(x=>x.platform==='facebook').caption]));
+  const writes=[];
+  const connection={external_account_id:'page-id',token_ciphertext:encrypted.ciphertext,token_iv:encrypted.iv,granted_scopes:'pages_manage_posts'};
+  const db={
+    prepare(sql){
+      let args=[];
+      const statement={
+        bind(...values){args=values;return statement;},
+        async first(){if(sql.includes('SELECT value FROM settings'))return null;if(sql.includes('meta_social_connections'))return connection;return null;},
+        async all(){if(sql.includes('FROM social_posts'))return {results:rows};return {results:[]};},
+        async run(){writes.push({sql,args});return {meta:{changes:1}};}
+      };
+      return statement;
+    }
+  };
+  env.DB=db;
+  const calls=[];
+  const fetchImpl=async(url,options={})=>{
+    calls.push({url:String(url),method:options.method||'GET',body:options.body});
+    const postId=new URL(url).pathname.split('/').pop();
+    if(options.method==='POST')return new Response(JSON.stringify({success:true}),{status:200});
+    return new Response(JSON.stringify({message:expected.get(postId)}),{status:200});
+  };
+  const result=await runFacebookCaptionRepair(env,new Date('2026-12-09T12:00:00.000Z'),fetchImpl);
+  assert.equal(result.ok,true);
+  assert.equal(result.repaired,2);
+  assert.equal(result.failed,0);
+  assert.equal(calls.length,4);
+  assert.match(expected.get('fb-watch-1'),/Smartwatch spotlight/i);
+  assert.match(expected.get('fb-earbuds-1'),/Audio accessory spotlight/i);
+  assert.doesNotMatch(JSON.stringify(result),/test-page-token/);
+  assert.equal(writes.filter(x=>x.sql.includes('SET caption=?')).length,2);
+  assert.ok(writes.some(x=>x.sql.includes('INSERT INTO settings')&&x.args[1]==='complete'));
+});
+
+test('Facebook caption repair fails closed when the Page token lacks edit scope', async () => {
+  const env={META_TOKEN_ENCRYPTION_KEY:Buffer.alloc(32,7).toString('base64url')};
+  const encrypted=await encryptMetaToken('test-page-token',env);
+  const rows=[{id:610,platform_post_id:'fb-post',caption:'Building or upgrading a PC?',product_id:3482,title:'Smart Watch',category:'SmartWatches',handle:'smart-watch',image_url:'https://cdn.shopify.com/s/files/watch.webp',available:1}];
+  env.DB={prepare(sql){let args=[];const s={bind(...v){args=v;return s;},async first(){if(sql.includes('SELECT value FROM settings'))return null;if(sql.includes('meta_social_connections'))return {token_ciphertext:encrypted.ciphertext,token_iv:encrypted.iv,granted_scopes:'pages_read_engagement'};return null;},async all(){return {results:rows};},async run(){return {meta:{changes:1}};}};return s;}};
+  let called=0;
+  const result=await runFacebookCaptionRepair(env,new Date('2026-12-09T12:00:00.000Z'),async()=>{called++;return new Response('{}');});
+  assert.equal(result.pending,true);
+  assert.equal(called,0);
+});
+

@@ -23,7 +23,7 @@ import { handleWhatsAppSend } from './whatsapp-sender.js';
 import { handleWhatsAppPartnerInbound, sendQueuedPartnerLeadInFreeWindow } from './whatsapp-free-window.js';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { handleTwilioSms } from './twilio-sms.js';
-import { handleSocialPublishingPage, handleSocialPublishingRequest, handleSocialImageProxy, runScheduledSocialDraft, runScheduledSocialPublisher } from './social-publishing.js';
+import { handleSocialPublishingPage, handleSocialPublishingRequest, handleSocialImageProxy, runFacebookCaptionRepair, runScheduledSocialDraft, runScheduledSocialPublisher } from './social-publishing.js';
 import { handleAIAdvertisingPage, handleAIAdvertisingRequest } from './ai-advertising.js';
 import { handleOwnerPublicityPage, handleOwnerPublicityRequest } from './owner-publicity.js';
 import { handleSaasPublicRoute } from './saas-core.js';
@@ -4584,6 +4584,7 @@ export default {
       if (minute === 0) {
         ctx.waitUntil(runScheduledProspectDiscovery(env));
         ctx.waitUntil(runScheduledSocialDraft(env));
+        ctx.waitUntil(runFacebookCaptionRepair(env));
       } else if (minute === 10) {
         ctx.waitUntil(runAIProspectScreening(env));
       } else if (minute === 20) {

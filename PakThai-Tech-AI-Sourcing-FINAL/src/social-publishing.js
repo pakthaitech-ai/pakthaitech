@@ -309,6 +309,57 @@ async function publishFacebookDraft(db, env, postId) {
   }
 }
 
+export async function runFacebookCaptionRepair(env, now = new Date(), fetchImpl = fetch) {
+  const date = pakistanDateParts(now).date;
+  if (date !== "2026-12-09") return { ok:true, skipped:true, reason:"One-time repair is restricted to the Dec 9 Pakistan date." };
+  const migrationKey = "facebook_caption_repair_20261209";
+  const existing = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(migrationKey).first();
+  if (existing?.value === "complete") return { ok:true, skipped:true, reason:"Published-caption repair already completed." };
+  const posts = await env.DB.prepare("SELECT s.id,s.platform_post_id,s.caption,p.id AS product_id,p.title,p.category,p.handle,p.image_url,p.available FROM social_posts s JOIN products p ON p.id=s.product_id WHERE s.post_date=? AND s.platform='facebook' AND s.status='published' AND s.platform_post_id IS NOT NULL AND s.caption LIKE 'Building or upgrading a PC?%' ORDER BY s.slot_index LIMIT 5").bind(date).all();
+  const rows = posts.results || [];
+  if (!rows.length) {
+    await env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(migrationKey,"complete").run();
+    return { ok:true, skipped:true, repaired:0, reason:"No still-generic published captions remain." };
+  }
+  const connection = await env.DB.prepare("SELECT external_account_id,token_ciphertext,token_iv,granted_scopes FROM meta_social_connections WHERE platform='facebook' AND connection_status='connected' ORDER BY updated_at DESC LIMIT 1").first();
+  if (!connection) return { ok:false, pending:true, reason:"No connected Facebook Page token; published captions were not changed." };
+  if (!String(connection.granted_scopes || "").split(",").map(x=>x.trim()).includes("pages_manage_posts")) return { ok:false, pending:true, reason:"Facebook token lacks pages_manage_posts; published captions were not changed." };
+  const token = await decryptMetaToken({ ciphertext:connection.token_ciphertext, iv:connection.token_iv },env);
+  const summary = { ok:false, date, scanned:rows.length, repaired:0, failed:0, results:[] };
+  for (const row of rows) {
+    try {
+      if (Number(row.available) !== 1) throw new Error("Linked product is not currently available; public post was left unchanged for Owner review.");
+      const draft = buildPlatformDrafts(row).find(x=>x.platform==="facebook");
+      if (!draft || !draft.caption || draft.caption === row.caption) continue;
+      const postId = String(row.platform_post_id);
+      const updateResponse = await fetchImpl("https://graph.facebook.com/v27.0/"+encodeURIComponent(postId), {
+        method:"POST", body:new URLSearchParams({ message:draft.caption, access_token:token }), signal:AbortSignal.timeout(15000)
+      });
+      const updateData = await updateResponse.json().catch(()=>({}));
+      if (!updateResponse.ok || updateData.error || updateData.success !== true) throw new Error(String(updateData.error?.message||"Facebook caption edit was not confirmed.").slice(0,180));
+      const verifyUrl = new URL("https://graph.facebook.com/v27.0/"+encodeURIComponent(postId));
+      verifyUrl.search = new URLSearchParams({ fields:"message", access_token:token }).toString();
+      const verifyResponse = await fetchImpl(verifyUrl.toString(),{signal:AbortSignal.timeout(12000)});
+      const verifyData = await verifyResponse.json().catch(()=>({}));
+      if (!verifyResponse.ok || verifyData.error || String(verifyData.message||"") !== draft.caption) throw new Error("Facebook accepted the edit but caption verification did not match.");
+      await env.DB.prepare("UPDATE social_posts SET caption=?,error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='published'").bind(draft.caption,Number(row.id)).run();
+      summary.repaired++;
+      summary.results.push({ post_id:Number(row.id), provider_id:postId, verified:true });
+    } catch(error) {
+      summary.failed++;
+      const message=String(error?.message||error).slice(0,220);
+      await env.DB.prepare("UPDATE social_posts SET error=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='published'").bind(message,Number(row.id)).run();
+      summary.results.push({ post_id:Number(row.id), verified:false, error:message });
+    }
+  }
+  if (summary.failed===0) {
+    summary.ok=true;
+    await env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(migrationKey,"complete").run();
+  }
+  await env.DB.prepare("INSERT INTO settings(key,value) VALUES('facebook_caption_repair_last_status',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(summary)).run();
+  return summary;
+}
+
 async function publishMetaDraft(db, env, postId, platform) {
   const post = await db.prepare('SELECT * FROM social_posts WHERE id=?').bind(postId).first();
   if (!post || post.platform !== platform) throw new Error('A saved ' + platform + ' draft is required.');
