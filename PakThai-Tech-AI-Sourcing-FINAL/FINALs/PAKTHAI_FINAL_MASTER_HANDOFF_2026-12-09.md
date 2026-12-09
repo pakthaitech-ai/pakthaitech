@@ -10,7 +10,7 @@ Single current start point for Store, AI Sourcing Engine, Social Publishing, cus
 
 ## 1. TikTok Developer review — latest open browser state
 - App name: pakthai tech. User pasted a review-backlog message saying the version is In Review.
-- The open Production tab history also shows a Recalled submission event on Dec 9 at 5:17 PM and the version area showed Draft/Submit for review. Therefore the tab's latest state conflicts with the earlier In Review notice; do not treat the notice alone as proof that review is currently active.
+- The current Production version is Draft and the Submit for review button is present. History records Recalled submission by Developer on Dec 9 at 5:17 PM. The pasted In Review backlog notice refers to the earlier submitted version; the current version is not actively under review until submitted again. This session did not recall or submit it; the available browser connection is read-only.
 - Earlier history: rejection Dec 2; Rejected → Staging Dec 4. Review form includes a demo attachment named Download.mp4. Its actual contents have not been inspected here.
 - Products/scopes: Login Kit + Content Posting API, user.info.basic and video.upload. Production Direct Post remains OFF. Desired flow is creator Inbox draft, then creator manually reviews/publishes.
 - TikTok Sandbox account is connected in D1; Sandbox upload table has no successful upload record. Sandbox token expiry was Dec 6; code refreshes it on upload. No MP4/MOV/WebM asset was found in project/Downloads during this check, so no Sandbox upload could be performed.
