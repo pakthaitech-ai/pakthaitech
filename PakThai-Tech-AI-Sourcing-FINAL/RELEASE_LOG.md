@@ -1667,3 +1667,9 @@ pm.cmd test passed (125/125); dashboard inline scripts validated; Wrangler dry-r
 - Carefully recovered only the five affected current YouTube drafts in D1 after verifying they were still drafts with no platform_post_id/permalink: reset their builder job attempts to pending/0 and restored social media_status to `needs_video_asset`. D1 confirmed all five are pending and no upload exists. No other platform or draft rows changed.
 - Backup: `_MASTER_CONTROL/snapshot/youtube-protocol-relative-image-20261210-151318/`.
 - Next: push this fix to GitHub main, then trigger a NEW workflow_dispatch (not a rerun of the old run) on main. Confirm five claimed jobs, MP4 renders and D1 private upload receipts/permalinks before declaring YouTube active. Keep uploads private-only.
+
+## 2026-12-10 — YouTube workflow automatic trigger
+- Owner correctly requested that the engine, not the Owner, should start YouTube video generation. Added a `push` trigger for `main` with narrow paths covering the workflow, YouTube builder source, runner script and regression tests. A new qualifying fix/push automatically starts the workflow; no manual Run workflow click is needed for normal operation.
+- Kept the three existing daily scheduled retries (21:30, 22:30, 23:30 UTC = 02:30, 03:30, 04:30 Pakistan time) and retained `workflow_dispatch` only as an optional manual recovery control. Existing OIDC restrictions and PRIVATE-only upload behavior unchanged.
+- Backup: `'$backup'`.
+- The commit adding this push trigger itself should automatically start the workflow on GitHub main. Verify the new run and D1 private upload receipts before claiming video completion.
