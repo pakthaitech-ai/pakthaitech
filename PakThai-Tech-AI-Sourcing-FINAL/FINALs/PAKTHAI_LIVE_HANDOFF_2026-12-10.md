@@ -251,3 +251,22 @@ Updated: 2026-12-10 09:47 PKT. This is the latest operational checkpoint; use it
 - Kept the three existing daily scheduled retries (21:30, 22:30, 23:30 UTC = 02:30, 03:30, 04:30 Pakistan time) and retained `workflow_dispatch` only as an optional manual recovery control. Existing OIDC restrictions and PRIVATE-only upload behavior unchanged.
 - Backup: `'$backup'`.
 - The commit adding this push trigger itself should automatically start the workflow on GitHub main. Verify the new run and D1 private upload receipts before claiming video completion.
+
+## 2026-12-10 17:50 PKT — YouTube private video builder verified live
+
+- Fixed the Shopify catalog image downloader to follow only explicitly validated CDN redirects (maximum five hops; HTTPS cdn.shopify.com allowlist; 12 MB image cap).
+- Fixed orphaned YouTube upload claims: if a prior attempt reserved its daily slot but stopped before a resumable session row was saved, the Worker can atomically recover the same claim and reuse its existing quota reservation. Recovery accepts the real builder state building_video as well as upload_failed_needs_review; successful uploads cannot be duplicated because completed posts carry the real YouTube video ID.
+- Fixed Cloudflare Fetch compatibility: YouTube upload/init/resume requests now use redirect=manual so Google redirects are not followed and no fetch_redirect_error compatibility flag is required.
+- Regression coverage includes orphan recovery, quota-slot reuse and manual redirect enforcement. Full test suite: 263/263 PASS; inline dashboard validation PASS; node --check PASS; Wrangler deploy PASS.
+- Production Worker version: c427b625-3624-42e2-b36a-84b61c65d5b8 (100% traffic).
+- GitHub main latest relevant commit: 6ba32d6 (Retry YouTube private upload with manual redirects). GitHub Actions run #15 48549288530 completed successfully.
+- Remote D1 confirms all five 10-Dec YouTube builder jobs are uploaded_private, each has a real video ID and permalink, and no resumable session remains:
+  - Post 644 — https://www.youtube.com/watch?v=NFBrxaOKxXA
+  - Post 651 — https://www.youtube.com/watch?v=DR-30c_EvwI
+  - Post 658 — https://www.youtube.com/watch?v=3ntzdqFEfyo
+  - Post 665 — https://www.youtube.com/watch?v=geySwH3SXJQ
+  - Post 672 — https://www.youtube.com/watch?v=eSfdgoy9Zdc
+- Upload request explicitly sets YouTube privacyStatus=private; Worker finalization records uploaded_private. No video was made public or scheduled. Owner should review these private videos in YouTube Studio before any separate approval to publish.
+- The R2 bucket and Worker binding remain available, but the builder does not need to store temporary MP4s in R2: GitHub-hosted runner renders and uploads directly to YouTube. This avoids unnecessary R2 storage/operation usage and potential overage.
+- External platform gates remain: TikTok Production account/app review and account connection; Google Business Profile API approval/location; X write API credentials. These cannot be bypassed in source. Facebook/Instagram/Threads publishing behavior remains governed by existing account permissions and safety gates.
+- No paid video generator, paid scheduler, ads, boosts, public YouTube publishing, customer outreach, quote/order/payment or WhatsApp automation was enabled.
