@@ -35,7 +35,8 @@
         images: image ? [{ src: image }] : [],
         featured_image: image,
         body_html: 'PakThai Tech live catalog product.',
-        tags: [String(p.category || 'Other')]
+        tags: [String(p.category || 'Other')],
+        specifications: Array.isArray(p.specifications) ? p.specifications.slice(0, 24) : []
       };
     });
     return new Response(JSON.stringify({ products }), { headers });

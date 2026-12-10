@@ -50,6 +50,36 @@ test("engine monitor is Owner-protected and reports safe read-only status fields
 });
 
 
+test("FX reference metadata is validated and Owner approval remains required", async () => {
+  const login = await worker.fetch(new Request("https://worker.test/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ role: "owner", password: env.OWNER_LOGIN_PASSWORD })
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie").split(";")[0];
+  const invalid = await worker.fetch(new Request("https://worker.test/api/settings", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ settings: { thb_to_pkr: 8.1532, krw_to_pkr: 0.2092, fx_reference_date: "2026-12-10", fx_reference_source: "" } })
+  }), env);
+  assert.equal(invalid.status, 400);
+  const invalidDate = await worker.fetch(new Request("https://worker.test/api/settings", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ settings: { fx_reference_date: "2026-02-30", fx_reference_source: "SBP Mark-to-Market Revaluation (READY)" } })
+  }), env);
+  assert.equal(invalidDate.status, 400);
+  const valid = await worker.fetch(new Request("https://worker.test/api/settings", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ settings: { thb_to_pkr: 8.1532, krw_to_pkr: 0.2092, fx_reference_date: "2026-12-10", fx_reference_source: "SBP Mark-to-Market Revaluation (READY)" } })
+  }), env);
+  assert.equal(valid.status, 200);
+  const data = await valid.json();
+  assert.equal(data.owner_approval_required, true);
+});
+
 test("Master Plan feature center exposes status buttons for U1-U6", async () => {
   const response = await worker.fetch(new Request("https://worker.test/owner"), env);
   assert.equal(response.status, 200);
@@ -90,11 +120,11 @@ test("evidence priority scores are visible for buyer and market discovery", asyn
   assert.ok(html.includes("not proof that a buyer/seller is verified"));
 });
 
-test('U4 status accurately distinguishes basic Store comparison from advanced specs', async () => {
+test('U4 status accurately reports source-verified technical specs and advanced filters', async () => {
   const response = await worker.fetch(new Request('https://worker.test/owner'), env);
   const html = await response.text();
-  assert.ok(html.includes('PARTIAL - BASIC COMPARISON DEPLOYED'));
-  assert.ok(html.includes('missing specs are never inferred'));
+  assert.ok(html.includes('DEPLOYED - SOURCE-VERIFIED TECHNICAL SPECS &amp; FILTERS'));
+  assert.ok(html.includes('Missing specifications are never inferred.'));
 });
 
 test('U6 lead-to-order timeline is Owner-only, read-only and exposed in Seller History', async () => {
@@ -118,5 +148,9 @@ test('U6 lead-to-order timeline is Owner-only, read-only and exposed in Seller H
   assert.ok(html.includes('READ-ONLY TIMELINE DEPLOYED'));
   assert.ok(html.includes('Linked IDs'));
   assert.ok(html.includes('PARTIAL - DATED SBP FX REFERENCE SET'));
+  assert.ok(html.includes('SBP READY reference dated 10 Dec 2026: THB 8.1532 and KRW 0.2092 PKR.'));
+  assert.ok(html.includes('id="fxReferenceDate"'));
+  assert.ok(html.includes('id="fxReferenceSource"'));
+  assert.ok(html.includes('values.fx_reference_date=fxDate;values.fx_reference_source=fxSource'));
   assert.ok(html.includes('fx_reference_source'));
 });

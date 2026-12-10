@@ -1,23 +1,24 @@
 # NEXT SESSION — START HERE
-Updated: 2026-12-09 19:20 PKT
+Updated: 2026-12-10 evening PKT
 
-Read first: FINALs/PAKTHAI_FINAL_MASTER_HANDOFF_2026-12-09.md
+Read first: FINALs/PAKTHAI_LIVE_HANDOFF_2026-12-10.md
 This is the canonical operational handoff. Older handoffs are historical.
 
 ## Source, release and live verification
-- Current source HEAD: 6eb55fe (handoff-only commit); source code unchanged in this audit. The two handoff documents are intentionally modified. Caption repair source commit: ab4d66a.
-- Latest Wrangler production version: e3c5eee8-256b-4988-8f1e-e7dcc1e70f7f, 100% traffic, uploaded 17:57 PKT. This is after ab4d66a; Cloudflare version listing does not reveal its Git SHA. Confirm the D1 repair result before claiming Facebook captions were edited.
-- Local tests rerun: 234 passed, 0 failed. Dashboard inline validator passed (2 scripts). Wrangler dry-run: 840.60 KiB / 187.23 KiB gzip.
-- Live smoke: Worker /api/health 200; /api/catalog 200, 500 products; Worker root 200; Store Pages root and app.js 200. Store analytics beacon present. No Store Pages source changed; no Pages deploy needed.
-- Cloudflare Workers public status was degraded during audit, but latest Worker deployment is serving. Do not redeploy without a source change or verified need.
+- Current source branch: `main`; current release includes the 2026-12-10 U4/U5 changes. Use `git log -1` for the exact source commit.
+- Latest Production Worker: `7b191c92-1bda-4404-83f8-61cbaff802ad` (100% traffic). Latest Production Pages deployment: `7310b3bf-1dfa-49b4-bd35-4767f79a0276` on branch `main`.
+- Validation: full suite 272/272 PASS; `npm audit --omit=dev` 0 vulnerabilities; Wrangler dry-run PASS (898.63 KiB / 203.31 KiB gzip); Worker, Store app, Pages Function and service-worker syntax checks PASS; `git diff --check` PASS.
+- Live Store smoke: `/catalog` returns 500 products; 259 have source-verified technical specifications; zero specification values contain source-store branding, retail prices or condition/warranty notes. Homepage spec filters, product-detail specs, comparison rows and service-worker v5 are live.
+- Live D1 FX reference: THB/PKR 8.1532, KRW/PKR 0.2092, source SBP Mark-to-Market Revaluation (READY), date 2026-12-10. `owner_approval_required=true`; TikTok Sandbox upload rows 0.
+- Safety: `SOCIAL_AUTOPUBLISH_ENABLED=false`; `WHATSAPP_AUTOMATION_ENABLED=false`. Google Business edits are Pending Review; Google Business API access pending; TikTok Production Draft/recalled; X API not purchased; WhatsApp sender verification NOT_VERIFIED.
 
-## Engine / Owner dashboard — check next
+## Historical Engine / Owner dashboard snapshot — 2026-12-09 (recheck before acting)
 - Current Owner dashboard: Catalog sync COMPLETE at 2026-12-09T14:10:10.662Z; cursor 0, batch 1, failed 0; public catalog 500.
 - Owner dashboard current capture: seller screening RECORDED 13:10:03Z (2 screened, zero high-fit); buyer screening IN_PROGRESS 13:20:03Z (1 screened, zero high-fit). Recheck buyer status after it finishes; recorded/screened does not qualify leads.
 - Current counts: buyers 0, active requirements 0, sellers 9 (pending/unverified candidate included), opportunities 0; buyer prospects 221 unreviewed, seller prospects 207 unverified. No verified demand/offers yet.
 - WhatsApp code status NOT_VERIFIED; automation OFF. Quotes, prices, orders, customer outreach require Owner review. Paid SaaS signup/billing remains OFF.
 
-## Social and provider gates
+## Historical social and provider snapshot — superseded by current release status below
 - Five unique product slots/day/platform across seven destinations; Facebook/Instagram/Threads organic schedule at 12:50, 14:50, 16:50, 18:50, 20:50 PKT. Check provider IDs/permalinks and repair status after the recent slots; no public post was initiated by this audit.
 - Facebook caption repair is in source commit ab4d66a and likely included in latest upload; verify D1 setting facebook_caption_repair_20261209 and last-status result before stating repair completed.
 - TikTok current master handoff: app portal reported IN REVIEW; Inbox Draft only, Direct Post OFF. Sandbox connected but no upload record/video asset confirmed. Do not recall/resubmit/add scopes while in review.
@@ -26,14 +27,14 @@ This is the canonical operational handoff. Older handoffs are historical.
 
 [Audit completed on DESKTOP-MRO7VUR. Owner-authenticated D1 and provider post receipts remain the next live verification.]
 
-## Current requested completion — honest remaining gates (Dec 9 19:20 PKT)
+## Historical requested completion snapshot — Dec 9 19:20 PKT (superseded below)
 - Live dashboard: Catalog COMPLETE; seller screening RECORDED (2 screened, zero high-fit); buyer screening IN_PROGRESS (1 screened, zero high-fit); discovery 10/5/4 saved; phase 2 COMPLETE. Current real counts buyers 0, requirements 0, sellers 9 pending/unverified, opportunities 0. 221 buyer and 207 seller prospects remain unverified.
-- U4 advanced specs, U5 verified landed-cost quote, U6 unified CRM timeline remain roadmap PARTIAL; do not mark done without source-backed specification fields, Owner-sourced dated rates, and existing-record audit/link validation.
+- Historical status at that time: U4/U5/U6 were PARTIAL. Current release status is in the final section below: U4 source-backed specifications are complete; U5 FX reference is refreshed but landed-cost quoting remains partial; U6 remains read-only.
 - Current Worker e3c5eee8-256b-4988-8f1e-e7dcc1e70f7f is latest 100% production version after ab4d66a. Tests 234/234; inline validator and dry-run passed; live Worker/Store smoke all 200. No code patch was made in this audit, so no new deploy is justified.
 - Provider/account blockers: TikTok review + video asset, X/GBP API access, Meta sender code NOT_VERIFIED, paid SaaS merchant/checkout; keep Direct Post, WhatsApp automation, billing and paid ads OFF. No provider actions or external messages without their required Owner/provider steps.
 
 
-## Latest live handoff — 2026-12-10
+## Historical live handoff — 2026-12-10 early snapshot (superseded below)
 Read `FINALs/PAKTHAI_LIVE_HANDOFF_2026-12-10.md` first. It supersedes older snapshots where they conflict.
 - Worker deployed: `385b3631-4c4f-45bd-96aa-4cbc38b07724`; 234/234 tests pass; Wrangler dry-run pass; live health/catalog/JPEG proxy return HTTP 200; catalog has 500 products.
 - Catalog sync COMPLETE at 2026-12-10T04:43:40.503Z (last batch saved 2, failures 0).
@@ -98,6 +99,8 @@ Read `FINALs/PAKTHAI_LIVE_HANDOFF_2026-12-10.md` first. It supersedes older snap
 - GitHub public Actions API confirms workflow `PakThai YouTube Private Video Builder` is present at `.github/workflows/youtube-video-builder.yml`, state `active`, workflow ID `448021876`. No workflow run exists yet. The first automatic schedule is 2026-12-11 02:30 PKT, with two hourly retry slots at 03:30 and 04:30 PKT. A manual workflow dispatch can start the first test sooner.
 - OIDC is the authentication method. No long-lived shared token or duplicate Cloudflare/GitHub secret is required. Worker verifies the signed short-lived GitHub OIDC token against the exact repository, main branch, workflow path, audience and allowed event. GitHub runner installs free FFmpeg and runs from the project subdirectory. The first real run/private upload is still unverified.
 - Production Worker redeployed after the OIDC workflow-path correction: version `e1a43e77-4ebc-4e45-afa0-241e01ac13d2`; Cloudflare reports all three Cron triggers preserved. Live `/api/health` returned HTTP 200.
+
+
 - Validation: full suite 253/253 PASS before the final path-only correction; focused video-builder/OIDC suite 9/9 PASS after correction; Wrangler dry-run PASS (869.87 KiB / 196.71 KiB gzip); production deploy PASS.
 - Live remote D1 read at approximately 11:35 PKT confirms 2026-12-10 has exactly 35 drafts: five each for Facebook, Instagram, Threads, TikTok, YouTube, X and Google Business. All are still drafts at audit time. Facebook/Instagram assets are ready; Threads/X need no image; TikTok and YouTube need video assets. No post was published by this read-only audit.
 - Connected and scoped: Facebook Page `Pakthai TECH` (`pages_manage_posts`), Instagram `@pakthai.tech` (`instagram_content_publish`), Threads `pakthai.tech` (`threads_content_publish`), YouTube (`youtube.upload`). A separate Facebook user identity `Pak Thai` is also stored. TikTok has no connected account row. Google Business has no connected account row. X has no API connection/publisher credentials configured.
@@ -165,7 +168,7 @@ Read `FINALs/PAKTHAI_LIVE_HANDOFF_2026-12-10.md` first. It supersedes older snap
 - No public posts, videos, customer messages, supplier outreach, paid spend, orders, or Google Business changes were initiated by this deployment. External provider approvals remain independent gates.
 - Local audit-script correction is included in the working tree but not in the Worker runtime bundle; it validates the actual three Cron triggers. No application feature/source behavior was changed in this deployment.
 
-## 2026-12-10 � Autonomous engine live verification and security maintenance
+## 2026-12-10 � Autonomous engine live verification and security maintenance
 - Read-only production D1 verification: daily social run 2026-12-10 exists with 35 drafts created (5 each for Facebook, Instagram, Threads, TikTok, YouTube, X and Google Business). Current state: Facebook 1 published + 4 drafts; Instagram 1 published + 4 drafts; Threads 1 published + 4 drafts; TikTok 5 drafts (needs_video_asset); YouTube 5 drafts (needs_video_asset); X 5 drafts; Google Business 5 drafts. No D1 rows were changed by this audit.
 - Verified provider receipts/permalinks for today's first organic slot: Facebook post ID 122139603303475045, permalink https://www.facebook.com/1332312656636628_122139603327475045; Instagram media ID 17941408503408188, permalink https://www.instagram.com/p/DgwqB4HjhQY/; Threads post ID 18036730334863492, permalink https://www.threads.com/@pakthai.tech/post/DgwqBjulu3Q.
 - Latest social run note: Workers AI generated platform copy for 1 of 5 selected products; deterministic catalog-grounded fallback was used for the other 4. This is a verified fallback, not full AI generation. Investigate model invocation/free allocation and capture bounded diagnostics before changing model strategy.
@@ -236,3 +239,12 @@ Read `FINALs/PAKTHAI_LIVE_HANDOFF_2026-12-10.md` first. It supersedes older snap
 - Kept the three existing daily scheduled retries (21:30, 22:30, 23:30 UTC = 02:30, 03:30, 04:30 Pakistan time) and retained `workflow_dispatch` only as an optional manual recovery control. Existing OIDC restrictions and PRIVATE-only upload behavior unchanged.
 - Backup: `'$backup'`.
 - The commit adding this push trigger itself should automatically start the workflow on GitHub main. Verify the new run and D1 private upload receipts before claiming video completion.
+
+## CURRENT RELEASE STATUS — 2026-12-10 evening PKT (supersedes all older snapshots above)
+- Source branch: `main`; release snapshot: `_MASTER_CONTROL/snapshot/u4-u5-release-20261210-1840/`. Production Worker version `7b191c92-1bda-4404-83f8-61cbaff802ad` (100% traffic). Production Pages deployment `7310b3bf-1dfa-49b4-bd35-4767f79a0276` on branch `main`.
+- U4 is complete for source-backed data: Store product details display explicit technical specifications; compare tables add available spec rows; filters search specification text and optionally show only products with listed specs. Public `/catalog` returns 500 products, 259 with explicit specs; no source-brand, price or condition leakage in spec values. Missing specs remain blank, never inferred.
+- U5 reference FX updated in live D1: THB/PKR 8.1532, KRW/PKR 0.2092, date 2026-12-10, source SBP Mark-to-Market Revaluation (READY). Owner form supports editable source/date metadata; API validates both and always forces `owner_approval_required=true`. This is not a bank/dealer settlement quote. Travel remains PKR 75/km; pickup, packing, freight, duties, payment fees, Pakistan transport and contingency remain zero/unconfigured; final quotes stay blocked.
+- U6 remains a read-only timeline over existing records; no synthetic inquiries/orders or commercial commitments were created. Buyer/verified-seller/opportunity data still requires real records and Owner review.
+- Full suite 272/272 PASS; `npm audit --omit=dev` 0 vulnerabilities; Wrangler dry-run PASS (898.63 KiB / 203.31 KiB gzip); Worker, Store app, Pages Function, service-worker syntax and `git diff --check` PASS.
+- Safety gates: `SOCIAL_AUTOPUBLISH_ENABLED=false`; `WHATSAPP_AUTOMATION_ENABLED=false`; Owner approval remains true. TikTok Sandbox uploads count 0; candidate media has not been content-reviewed, so no Inbox draft upload. TikTok Production remains Draft/recalled. Google Business API access pending; GBP profile edits in Google Search remain Pending Review. X write API not purchased (pay-per-use); WhatsApp sender verification NOT_VERIFIED.
+- No new public posts/videos, customer/supplier messages, paid spend, orders, quotes or commitments were initiated by this release.

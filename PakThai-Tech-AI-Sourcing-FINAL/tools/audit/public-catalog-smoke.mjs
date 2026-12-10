@@ -102,7 +102,7 @@ test("store logo, PWA assets, floating contact icons and external app JavaScript
   assert.ok(app.includes("CRISP_DIRECT_CHAT"));
   assert.ok(app.includes("payload.idempotency_key=activeOrderRequestKey"), "storefront order submissions must carry a retry-stable idempotency key");
   assert.ok(app.includes("if(orderSubmissionInFlight)return"), "storefront must ignore a second submit while the first is in flight");
-  assert.match(html, /app\.js\?v=20261207-catalog-proxy-1/, "storefront script cache version must be bumped for the same-origin catalog fix");
+  assert.match(html, /app\.js\?v=20261210-u4-specs-1/, "storefront script cache version must be bumped for the same-origin catalog fix");
   assert.match(html, /<script src="\/app\.js(?:\?[^\"]*)?" defer><\/script>/, "expected the external storefront app script, optionally cache-busted");
   assert.equal((html.match(/onclick\s*=/gi) || []).length, 0, "inline event handlers must be removed");
   const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]

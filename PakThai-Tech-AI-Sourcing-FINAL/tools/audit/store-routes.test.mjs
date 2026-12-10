@@ -37,9 +37,22 @@ test("AI chat carries explicit source-market context and request handoff", () =>
 
 test("catalog and feed provide working product route identifiers", () => {
   const workerSource = read(worker + "worker.js");
-  assert.match(workerSource, /SELECT id,handle,title,category,price_pkr,available,image_url/);
+  assert.match(workerSource, /SELECT id,handle,title,description,category,price_pkr,available,image_url/);
+  assert.match(workerSource, /specifications: extractCatalogSpecifications\(p\.description\)/);
   assert.match(workerSource, /\/products\//);
   assert.match(workerSource, /handle: String\(p\.handle \|\| ""\)/);
+});
+
+test("Store exposes source-backed technical specifications and advanced product filters", () => {
+  const app = read(store + "app.js");
+  const html = read(store + "index.html");
+  const adapter = read(store + "functions/catalog.js");
+  assert.match(adapter, /specifications: Array\.isArray\(p\.specifications\)/);
+  assert.match(app, /Technical Specifications/);
+  assert.match(app, /specLabels/);
+  assert.match(app, /specText\.includes\(specQ\)/);
+  assert.match(html, /id="specSearch"/);
+  assert.match(html, /id="specOnly"/);
 });
 
 test("Thailand and Korea buyer discovery tries all listed Overpass endpoints", () => {
@@ -90,7 +103,7 @@ test('store catalog uses same-origin Pages proxy and invalidates the stale servi
   const html = read(store + 'index.html');
   assert.match(app, /const SOURCE='\/catalog';/);
   assert.doesNotMatch(app, /const SOURCE='https:\/\/pakthai-ai-sourcing\.pakthaitech\.workers\.dev\/api\/catalog';/);
-  assert.ok(sw.includes('pakthai-store-shell-v4'));
-  assert.ok(sw.includes('/app.js?v=20261207-catalog-proxy-1'));
-  assert.ok(html.includes('/app.js?v=20261207-catalog-proxy-1'));
+  assert.ok(sw.includes('pakthai-store-shell-v5'));
+  assert.ok(sw.includes('/app.js?v=20261210-u4-specs-1'));
+  assert.ok(html.includes('/app.js?v=20261210-u4-specs-1'));
 });
