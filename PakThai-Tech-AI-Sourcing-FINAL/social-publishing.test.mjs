@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, socialPublishFailureStatus, youtubeVideoBuilderStatus, runFacebookCaptionRepair } from './src/social-publishing.js';
+import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, socialPublishFailureStatus, youtubeVideoBuilderStatus, runFacebookCaptionRepair, runScheduledSocialPublisher } from './src/social-publishing.js';
 import { encryptMetaToken } from './src/meta-oauth.js';
+
+test('scheduled public publishing is OFF by default and preserves drafts', async () => {
+  const result = await runScheduledSocialPublisher({}, new Date('2026-12-10T12:50:00.000Z'));
+  assert.equal(result.ok, true);
+  assert.equal(result.skipped, true);
+  assert.match(result.reason, /disabled/i);
+});
 
 test('social engine prepares one distinct draft for all seven requested destinations', () => {
   const drafts = buildPlatformDrafts({

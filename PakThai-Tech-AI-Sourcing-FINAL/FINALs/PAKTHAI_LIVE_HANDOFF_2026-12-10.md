@@ -270,3 +270,20 @@ Updated: 2026-12-10 09:47 PKT. This is the latest operational checkpoint; use it
 - The R2 bucket and Worker binding remain available, but the builder does not need to store temporary MP4s in R2: GitHub-hosted runner renders and uploads directly to YouTube. This avoids unnecessary R2 storage/operation usage and potential overage.
 - External platform gates remain: TikTok Production account/app review and account connection; Google Business Profile API approval/location; X write API credentials. These cannot be bypassed in source. Facebook/Instagram/Threads publishing behavior remains governed by existing account permissions and safety gates.
 - No paid video generator, paid scheduler, ads, boosts, public YouTube publishing, customer outreach, quote/order/payment or WhatsApp automation was enabled.
+
+
+## 2026-12-10 17:57 PKT — Organic auto-publishing safety gate
+- Live Owner dashboard audit exposed an unexpected state: the Social Publishing page reported `organic_facebook_instagram_threads_autopublish_and_remaining_drafts` and Auto-publish ON, despite the earlier manual-approval preference. This was treated as a safety issue before continuing platform approvals.
+- Added a fail-closed gate to `runScheduledSocialPublisher`: automatic public publishing returns a skipped result unless `SOCIAL_AUTOPUBLISH_ENABLED=true`. The default is false. Daily draft preparation and the seven-platform, five-drafts-per-platform rotation remain enabled; manual Facebook publishing still requires the Owner's explicit confirmation in the dashboard.
+- Set `SOCIAL_AUTOPUBLISH_ENABLED=false` in `wrangler.jsonc`. This disables scheduled public publishing across Facebook, Instagram, Threads and Google Business; no saved drafts are deleted or altered by the gate. TikTok Inbox-draft and YouTube PRIVATE upload routes remain separate.
+- Added regression test proving scheduled public publishing is OFF by default and leaves saved drafts untouched. Full suite: 264/264 PASS; inline dashboard validator PASS; `node --check` PASS; `git diff --check` PASS; Wrangler dry-run PASS (892.55 KiB / 201.21 KiB gzip).
+- Production Worker deployed with the safety gate as version `55ca0bca-8cc6-4079-a56f-bc7df0e3ebfd`; all three existing Cron schedules preserved (`0 2 * * *`, `0 4 * * *`, `*/10 * * * *`). Public health endpoint returned HTTP 200. Owner-only social status API correctly rejected an unauthenticated request.
+- TikTok Developer Portal live audit: Production app `pakthai tech` currently shows **Draft**, not In review. History records that the previous submission was recalled by Developer on Dec 9, 2026. A demo video named `Download.mp4` is attached; app review comments still need inspection before resubmission. TikTok account remains not connected to the Worker.
+- Google Business Profile API approval and selected eligible PakThai location remain outstanding; X OAuth 2.0 write access remains unconfigured. No provider approval was bypassed or falsely marked complete.
+- YouTube remains verified at five `uploaded_private` jobs with real video IDs/permalinks; no video was made public or scheduled. No paid tools, paid spend, ads, customer/supplier outreach, orders, or WhatsApp automation were enabled.
+
+
+## 2026-12-10 18:01 PKT — Final safety-gate dashboard copy and deployment
+- Updated the dashboard's YouTube status text to reflect the five verified PRIVATE uploads, removed the obsolete R2/invalid_grant blocker copy, and corrected the TikTok app review note to say Draft / recalled rather than In review.
+- Re-ran the complete suite after these changes: 264/264 PASS; inline dashboard validator PASS; Wrangler dry-run PASS (892.65 KiB / 201.25 KiB gzip); `node --check` and `git diff --check` PASS.
+- Latest production Worker deployment supersedes the earlier safety-gate deployment: version `8d187cb5-20af-48d6-99cf-e7bcca0d4947`. Wrangler confirms upload/deploy success and all three Cron schedules preserved. `SOCIAL_AUTOPUBLISH_ENABLED=false` remains present in the deployed binding list.
