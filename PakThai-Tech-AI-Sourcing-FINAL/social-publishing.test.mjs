@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, socialPublishFailureStatus, runFacebookCaptionRepair } from './src/social-publishing.js';
+import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, socialPublishFailureStatus, youtubeVideoBuilderStatus, runFacebookCaptionRepair } from './src/social-publishing.js';
 import { encryptMetaToken } from './src/meta-oauth.js';
 
 test('social engine prepares one distinct draft for all seven requested destinations', () => {
@@ -161,4 +161,12 @@ test("social publish failures are separated into retryable, blocked and ambiguou
   const timeout = new Error("Request timed out");
   timeout.name = "TimeoutError";
   assert.equal(socialPublishFailureStatus(timeout), "publish_unknown");
+});
+
+
+test('YouTube builder dashboard status reflects authorization blockers', () => {
+  assert.equal(youtubeVideoBuilderStatus(false, 'connected'), 'disabled');
+  assert.equal(youtubeVideoBuilderStatus(true, 'not_connected'), 'waiting_for_connection');
+  assert.equal(youtubeVideoBuilderStatus(true, 'reauthorization_required'), 'reauthorization_required');
+  assert.equal(youtubeVideoBuilderStatus(true, 'connected'), 'ready');
 });
