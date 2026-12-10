@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/youtube-video-builder.yml'
       - 'PakThai-Tech-AI-Sourcing-FINAL/src/youtube-video-builder.js'
+      - 'PakThai-Tech-AI-Sourcing-FINAL/src/youtube-upload.js'
       - 'PakThai-Tech-AI-Sourcing-FINAL/tools/youtube-video-builder.mjs'
       - 'PakThai-Tech-AI-Sourcing-FINAL/youtube-video-builder.test.mjs'
   schedule:
