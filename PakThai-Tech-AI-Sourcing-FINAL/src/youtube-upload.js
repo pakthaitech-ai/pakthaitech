@@ -132,7 +132,7 @@ export async function handleYouTubeUpload(request, env) {
   if (video.size < 1 || video.size > MAX_VIDEO_BYTES) {
     return json({ ok: false, error: "Choose a non-empty video no larger than 64 MB." }, 400);
   }
-  const post = await env.DB.prepare("SELECT s.id,s.platform,s.status,s.platform_post_id,s.caption,s.description,p.title AS product_title FROM social_posts s LEFT JOIN products p ON p.id=s.product_id WHERE s.id=?")
+  const post = await env.DB.prepare("SELECT s.id,s.platform,s.status,s.platform_post_id,s.media_status,s.caption,s.description,p.title AS product_title FROM social_posts s LEFT JOIN products p ON p.id=s.product_id WHERE s.id=?")
     .bind(postId).first();
   if (!post || post.platform !== "youtube" || post.status !== "draft") {
     return json({ ok: false, error: "A saved YouTube draft is required." }, 404);
@@ -167,23 +167,32 @@ export async function handleYouTubeUpload(request, env) {
     if (!lock.meta?.changes) return json({ ok: false, error: "This YouTube upload is already running in another request. Wait a moment, then refresh." }, 409);
     claimId = uploadSession.claim_id;
   } else {
-    if (post.platform_post_id) return json({ ok: false, error: "An upload was started but its resumable session is unavailable. Check YouTube Studio before retrying." }, 409);
-    claimId = "uploading:" + crypto.randomUUID();
-    const claim = await env.DB.prepare("UPDATE social_posts SET platform_post_id=?,media_status='uploading_to_youtube',error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform='youtube' AND status='draft' AND (platform_post_id IS NULL OR platform_post_id='')")
-      .bind(claimId, postId).run();
-    if (!claim.meta?.changes) return json({ ok: false, error: "This draft is already uploading or was uploaded. Refresh and check YouTube Studio." }, 409);
+    if (post.platform_post_id) {
+      // A previous attempt may have claimed this draft and reserved its daily slot,
+      // then stopped before its encrypted resumable URL was saved. No video bytes
+      // can have been transferred: the session row is written before the first PUT.
+      // Recover only this explicit failed state, atomically, and reuse its quota slot.
+      if (!String(post.platform_post_id).startsWith("uploading:") || post.media_status !== "upload_failed_needs_review") {
+        return json({ ok: false, error: "An upload was started but its resumable session is unavailable. Check YouTube Studio before retrying." }, 409);
+      }
+      const recovered = await env.DB.prepare("UPDATE social_posts SET media_status='uploading_to_youtube',error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform='youtube' AND status='draft' AND platform_post_id=? AND media_status='upload_failed_needs_review'")
+        .bind(postId, post.platform_post_id).run();
+      if (!recovered.meta?.changes) return json({ ok: false, error: "This unfinished YouTube upload is already being recovered. Wait and refresh." }, 409);
+      claimId = post.platform_post_id;
+    } else {
+      claimId = "uploading:" + crypto.randomUUID();
+      const claim = await env.DB.prepare("UPDATE social_posts SET platform_post_id=?,media_status='uploading_to_youtube',error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform='youtube' AND status='draft' AND (platform_post_id IS NULL OR platform_post_id='')")
+        .bind(claimId, postId).run();
+      if (!claim.meta?.changes) return json({ ok: false, error: "This draft is already uploading or was uploaded. Refresh and check YouTube Studio." }, 409);
 
-    const date = pakistanDate();
-    // videos.insert uses its own daily quota bucket; current Google documentation prices an upload at 1 unit.
-    const reserve = await env.DB.prepare(`INSERT INTO youtube_upload_usage(upload_date,uploads_count,quota_units_reserved)
-      VALUES(?,1,1)
-      ON CONFLICT(upload_date) DO UPDATE SET uploads_count=uploads_count+1,
-        quota_units_reserved=quota_units_reserved+1,updated_at=CURRENT_TIMESTAMP
-      WHERE uploads_count < ?`).bind(date, MAX_DAILY_UPLOADS).run();
-    if (!reserve.meta?.changes) {
-      await env.DB.prepare("UPDATE social_posts SET platform_post_id=NULL,media_status='needs_video_asset',error='Daily safety limit reached; no upload was started.',updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform_post_id=?")
-        .bind(postId, claimId).run();
-      return json({ ok: false, error: "Daily YouTube safety limit reached (5 uploads). No upload was started; try again tomorrow." }, 429);
+      const date = pakistanDate();
+      // Reserve one daily slot for a new upload. Orphan recovery reuses its existing reservation.
+      const reserve = await env.DB.prepare("INSERT INTO youtube_upload_usage(upload_date,uploads_count,quota_units_reserved) VALUES(?,1,1) ON CONFLICT(upload_date) DO UPDATE SET uploads_count=uploads_count+1,quota_units_reserved=quota_units_reserved+1,updated_at=CURRENT_TIMESTAMP WHERE uploads_count < ?").bind(date, MAX_DAILY_UPLOADS).run();
+      if (!reserve.meta?.changes) {
+        await env.DB.prepare("UPDATE social_posts SET platform_post_id=NULL,media_status='needs_video_asset',error='Daily safety limit reached; no upload was started.',updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform_post_id=?")
+          .bind(postId, claimId).run();
+        return json({ ok: false, error: "Daily YouTube safety limit reached (5 uploads). No upload was started; try again tomorrow." }, 429);
+      }
     }
   }
 

@@ -161,6 +161,45 @@ test("YouTube upload initializes resumable private session, sends chunks and rec
   } finally { globalThis.fetch = originalFetch; sqlite.close(); }
 });
 
+test("YouTube upload recovers an orphaned failed claim without reserving a second daily slot", async () => {
+  const { env, sqlite, cookie, DB } = await setup();
+  const originalFetch = globalThis.fetch;
+  try {
+    await DB.prepare("UPDATE social_posts SET platform_post_id='uploading:orphaned-claim',media_status='upload_failed_needs_review' WHERE id=1").run();
+    await DB.prepare("CREATE TABLE youtube_upload_usage(upload_date TEXT PRIMARY KEY,uploads_count INTEGER NOT NULL DEFAULT 0,quota_units_reserved INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+    await DB.prepare("INSERT INTO youtube_upload_usage(upload_date,uploads_count,quota_units_reserved) VALUES('2026-12-10',1,1)").run();
+    let initCalls = 0;
+    globalThis.fetch = async (input, init = {}) => {
+      const url = String(input);
+      if (url === "https://oauth2.googleapis.com/token") return Response.json({ access_token: "access", expires_in: 3600 });
+      if (url.includes("upload_id=recovered-session")) {
+        assert.equal(init.method, "PUT");
+        return Response.json({ id: "yt-recovered-789" }, { status: 201 });
+      }
+      if (url.startsWith("https://www.googleapis.com/upload/youtube/v3/videos?")) {
+        initCalls++;
+        const metadata = JSON.parse(init.body);
+        assert.equal(metadata.status.privacyStatus, "private");
+        return new Response(null, { status: 200, headers: {
+          Location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=recovered-session"
+        } });
+      }
+      throw new Error("Unexpected Google request " + url);
+    };
+    const response = await uploadRequest(env, cookie);
+    assert.equal(response.status, 200, JSON.stringify(await response.clone().json()));
+    const result = await response.json();
+    assert.equal(result.video_id, "yt-recovered-789");
+    assert.equal(result.privacy_status, "private");
+    assert.equal(initCalls, 1);
+    const usage = await DB.prepare("SELECT uploads_count,quota_units_reserved FROM youtube_upload_usage WHERE upload_date='2026-12-10'").first();
+    assert.equal(usage.uploads_count, 1);
+    assert.equal(usage.quota_units_reserved, 1);
+    const post = await DB.prepare("SELECT platform_post_id,media_status FROM social_posts WHERE id=1").first();
+    assert.equal(post.platform_post_id, "yt-recovered-789");
+    assert.equal(post.media_status, "uploaded_private");
+  } finally { globalThis.fetch = originalFetch; sqlite.close(); }
+});
 test("Google invalid_grant marks the YouTube connection for reauthorization", async () => {
   const { env, sqlite, cookie, DB } = await setup();
   const originalFetch = globalThis.fetch;
