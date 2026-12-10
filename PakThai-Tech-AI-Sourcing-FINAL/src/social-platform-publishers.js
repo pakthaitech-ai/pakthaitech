@@ -33,7 +33,8 @@ export function instagramImageProxyUrl(sourceUrl) {
   if (source.protocol !== "https:" || source.hostname !== "cdn.shopify.com" || !source.pathname.startsWith("/s/files/")) {
     throw new Error("Social image source must be a public Shopify catalog image.");
   }
-  if (/\.jpe?g$/i.test(source.pathname)) return source.href;
+  // Normalize every source image through Cloudflare so Instagram receives a bounded, re-encoded JPEG.
+  // Even source JPEGs may carry metadata or encodings that Meta's media fetcher rejects.
   return "https://" + SOCIAL_IMAGE_HOST + SOCIAL_IMAGE_PATH + "?url=" + encodeURIComponent(source.href);
 }
 
@@ -86,6 +87,7 @@ export async function publishInstagramImage({ fetchImpl = fetch, accountId, acce
     const source = new URL(image.searchParams.get("url") || "");
     if (source.protocol !== "https:" || source.hostname !== "cdn.shopify.com" || !source.pathname.startsWith("/s/files/")) throw new Error("Instagram image proxy source is not an approved catalog URL.");
   }
+  // IMAGE is the documented default when image_url is supplied; omit media_type to avoid provider enum rejection.
   const createForm = new URLSearchParams({ image_url: image.href, caption: String(caption).slice(0, 2200), access_token: accessToken });
   const createResponse = await fetchImpl(GRAPH + "/" + encodeURIComponent(accountId) + "/media", {
     method: "POST", body: createForm, signal: AbortSignal.timeout(20000)

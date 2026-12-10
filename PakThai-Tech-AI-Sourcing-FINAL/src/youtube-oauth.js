@@ -1,6 +1,7 @@
 import { getSession } from "./auth-session.js";
 import { encryptMetaToken } from "./meta-oauth.js";
 import { handleYouTubeUpload } from "./youtube-upload.js";
+import { handleYouTubeVideoBuilder } from "./youtube-video-builder.js";
 
 const BASE = "https://pakthai-ai-sourcing.pakthaitech.workers.dev";
 const REDIRECT_URI = BASE + "/oauth/youtube/callback";
@@ -60,6 +61,8 @@ export async function handleYouTubeOAuth(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === "/api/youtube/upload-private") return handleYouTubeUpload(request, env);
+  const videoBuilderResponse = await handleYouTubeVideoBuilder(request, env);
+  if (videoBuilderResponse) return videoBuilderResponse;
   if (!["/oauth/youtube/start", "/oauth/youtube/callback", "/api/youtube/status"].includes(path)) return null;
   if (!env.DB) return new Response("Database unavailable.", { status:503, headers:{"cache-control":"no-store"} });
   await ensureTables(env.DB);

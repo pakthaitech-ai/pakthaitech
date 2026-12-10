@@ -42,12 +42,14 @@ async function setup() {
     GOOGLE_CLIENT_SECRET: "test-google-client-secret",
     META_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString("base64url")
   };
-  sqlite.exec(`CREATE TABLE social_posts(
-    id INTEGER PRIMARY KEY, platform TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+  sqlite.exec(`CREATE TABLE products(id INTEGER PRIMARY KEY,title TEXT NOT NULL);
+  INSERT INTO products(id,title) VALUES(1,'PakThai Catalog Product');
+  CREATE TABLE social_posts(
+    id INTEGER PRIMARY KEY, product_id INTEGER, platform TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
     platform_post_id TEXT, caption TEXT, description TEXT, media_status TEXT DEFAULT 'needs_video_asset',
     permalink TEXT, error TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP
   )`);
-  sqlite.prepare("INSERT INTO social_posts(id,platform,status,caption,description) VALUES(1,'youtube','draft','PakThai Tech PC Spotlight','Catalog-backed product video.')").run();
+  sqlite.prepare("INSERT INTO social_posts(id,product_id,platform,status,caption,description) VALUES(1,1,'youtube','draft','PakThai Tech PC Spotlight','Catalog-backed product video.')").run();
   const encrypted = await encryptMetaToken("test-refresh-token", env);
   await env.DB.prepare(`CREATE TABLE youtube_social_connections(
     id INTEGER PRIMARY KEY CHECK(id=1), refresh_token_ciphertext TEXT NOT NULL, refresh_token_iv TEXT NOT NULL,
@@ -133,6 +135,7 @@ test("YouTube upload initializes resumable private session, sends chunks and rec
         const metadata = JSON.parse(init.body);
         assert.equal(metadata.status.privacyStatus, "private");
         assert.equal(metadata.status.selfDeclaredMadeForKids, false);
+        assert.equal(metadata.snippet.title, "PakThai Catalog Product");
         return new Response(null, { status: 200, headers: { Location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=private-session" } });
       }
       throw new Error("Unexpected Google request " + url);
@@ -279,4 +282,49 @@ test("YouTube resumable session lock rejects a concurrent resume request", async
     assert.equal(second.status, 409);
     assert.equal(calls, 0);
   } finally { globalThis.fetch = originalFetch; sqlite.close(); }
+});
+
+
+test("YouTube video-builder service uploads PRIVATE without an Owner browser session", async () => {
+  const { env, sqlite, DB } = await setup();
+  const originalFetch = globalThis.fetch;
+  env.YOUTUBE_VIDEO_BUILDER_TOKEN = "test-youtube-video-builder-token-0123456789abcdef";
+  await DB.prepare("CREATE TABLE youtube_video_builder_jobs(post_id INTEGER PRIMARY KEY,status TEXT NOT NULL,attempt_count INTEGER NOT NULL DEFAULT 0,lease_until INTEGER NOT NULL DEFAULT 0,retry_after INTEGER NOT NULL DEFAULT 0,last_error TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+  await DB.prepare("INSERT INTO youtube_video_builder_jobs(post_id,status) VALUES(1,'building')").run();
+  try {
+    globalThis.fetch = async (input, init = {}) => {
+      const url = String(input);
+      if (url === "https://oauth2.googleapis.com/token") {
+        return Response.json({ access_token: "service-access-token", expires_in: 3600 });
+      }
+      if (url.includes("upload_id=service-private-session")) {
+        assert.equal(init.method, "PUT");
+        return Response.json({ id: "yt-service-private-789" }, { status: 201 });
+      }
+      if (url.startsWith("https://www.googleapis.com/upload/youtube/v3/videos?")) {
+        const metadata = JSON.parse(init.body);
+        assert.equal(metadata.status.privacyStatus, "private");
+        return new Response(null, { status: 200, headers: {
+          Location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=service-private-session"
+        } });
+      }
+      throw new Error("Unexpected Google request " + url);
+    };
+    const form = new FormData();
+    form.set("post_id", "1");
+    form.set("video", new Blob([new Uint8Array(1024)], { type: "video/mp4" }), "cloud-builder.mp4");
+    const response = await handleYouTubeUpload(new Request(BASE + "/api/youtube/upload-private", {
+      method: "POST", headers: { Authorization: "Bearer " + env.YOUTUBE_VIDEO_BUILDER_TOKEN }, body: form
+    }), env);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.privacy_status, "private");
+    assert.equal(result.video_id, "yt-service-private-789");
+    const post = await DB.prepare("SELECT media_status,permalink FROM social_posts WHERE id=1").first();
+    assert.equal(post.media_status, "uploaded_private");
+    assert.equal(post.permalink, "https://www.youtube.com/watch?v=yt-service-private-789");
+  } finally {
+    globalThis.fetch = originalFetch;
+    sqlite.close();
+  }
 });

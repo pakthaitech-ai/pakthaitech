@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, runFacebookCaptionRepair } from './src/social-publishing.js';
+import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, socialPublishFailureStatus, runFacebookCaptionRepair } from './src/social-publishing.js';
 import { encryptMetaToken } from './src/meta-oauth.js';
 
 test('social engine prepares one distinct draft for all seven requested destinations', () => {
@@ -55,7 +55,7 @@ test('Facebook organic schedule selects five spaced Pakistan-time slots only', (
   assert.equal(scheduledFacebookSlot(new Date('2026-12-05T07:50:00.000Z')), 1); // 12:50 PKT
   assert.equal(scheduledFacebookSlot(new Date('2026-12-05T09:50:00.000Z')), 2); // 14:50 PKT
   assert.equal(scheduledFacebookSlot(new Date('2026-12-05T15:50:00.000Z')), 5); // 20:50 PKT
-  assert.equal(scheduledFacebookSlot(new Date('2026-12-05T08:50:00.000Z')), 0); // 13:50 PKT
+  assert.equal(scheduledFacebookSlot(new Date('2026-12-05T08:50:00.000Z')), 1); // 13:50 PKT retry
   assert.equal(scheduledFacebookSlot(new Date('2026-12-05T07:40:00.000Z')), 0); // before slot
 });
 
@@ -141,3 +141,24 @@ test('Facebook caption repair fails closed when the Page token lacks edit scope'
   assert.equal(called,0);
 });
 
+
+test("scheduled social publishing retries each due slot until the next Pakistan-time slot begins", () => {
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T07:40:00.000Z")), 0); // 12:40 PKT
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T07:50:00.000Z")), 1); // 12:50 PKT
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T08:00:00.000Z")), 1); // 13:00 retry
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T09:40:00.000Z")), 1); // 14:40 last retry
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T09:50:00.000Z")), 2); // 14:50 next slot
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T15:50:00.000Z")), 5); // 20:50 final slot
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T16:00:00.000Z")), 5); // 21:00 final retry
+  assert.equal(scheduledFacebookSlot(new Date("2026-12-10T17:00:00.000Z")), 0); // 22:00 outside schedule
+});
+
+test("social publish failures are separated into retryable, blocked and ambiguous outcomes", () => {
+  assert.equal(socialPublishFailureStatus(new Error("HTTP 429 rate limit")), "draft");
+  assert.equal(socialPublishFailureStatus(new Error("Media container is not ready yet")), "draft");
+  assert.equal(socialPublishFailureStatus(new Error("(#3) Application does not have the capability to make this API call.")), "publish_blocked");
+  assert.equal(socialPublishFailureStatus(new Error("HTTP 503 backend error")), "publish_unknown");
+  const timeout = new Error("Request timed out");
+  timeout.name = "TimeoutError";
+  assert.equal(socialPublishFailureStatus(timeout), "publish_unknown");
+});

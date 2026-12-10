@@ -20,6 +20,7 @@ test('Instagram publisher uses exact public catalog JPEG and verified two-step p
   assert.equal(mock.calls.length,4);
   assert.match(mock.calls[0].url,/\/ig-account\/media$/);
   assert.equal(new URLSearchParams(mock.calls[0].body).get('image_url'),'https://cdn.shopify.com/s/files/product.jpg?v=1');
+  assert.equal(new URLSearchParams(mock.calls[0].body).get('media_type'),null);
   assert.match(mock.calls[2].url,/\/ig-account\/media_publish$/);
 });
 
@@ -56,7 +57,9 @@ test('WebP catalog media maps only to the guarded public JPEG transformation URL
   const url=instagramImageProxyUrl(source);
   assert.match(url,/pakthai-ai-sourcing\.pakthaitech\.workers\.dev\/social-media-image/);
   assert.equal(new URL(url).searchParams.get('url'),source);
-  assert.equal(instagramImageProxyUrl('https://cdn.shopify.com/s/files/1/123/files/item.jpg?v=7'),'https://cdn.shopify.com/s/files/1/123/files/item.jpg?v=7');
+  const jpegUrl=instagramImageProxyUrl('https://cdn.shopify.com/s/files/1/123/files/item.jpg?v=7');
+  assert.match(jpegUrl,/pakthai-ai-sourcing\.pakthaitech\.workers\.dev\/social-media-image/);
+  assert.equal(new URL(jpegUrl).searchParams.get('url'),'https://cdn.shopify.com/s/files/1/123/files/item.jpg?v=7');
   assert.throws(()=>instagramImageProxyUrl('https://evil.example/item.webp'),/Shopify catalog image/);
 });
 

@@ -1,5 +1,6 @@
 import { getSession } from "./auth-session.js";
 import { encryptMetaToken, decryptMetaToken } from "./meta-oauth.js";
+import { isYouTubeVideoBuilderAuthorized } from "./youtube-video-builder.js";
 
 const BASE = "https://pakthai-ai-sourcing.pakthaitech.workers.dev";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -30,6 +31,11 @@ async function ensureUploadTables(db) {
       post_id INTEGER PRIMARY KEY, upload_url_ciphertext TEXT NOT NULL, upload_url_iv TEXT NOT NULL,
       video_size INTEGER NOT NULL, content_type TEXT NOT NULL, video_sha256 TEXT NOT NULL, claim_id TEXT NOT NULL,
       lock_token TEXT, lock_expires_at INTEGER,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS youtube_video_builder_jobs(
+      post_id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending', attempt_count INTEGER NOT NULL DEFAULT 0,
+      lease_until INTEGER NOT NULL DEFAULT 0, retry_after INTEGER NOT NULL DEFAULT 0, last_error TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`)
   ]);
@@ -101,9 +107,10 @@ async function queryUploadOffset(uploadUrl, accessToken, total) {
 export async function handleYouTubeUpload(request, env) {
   const url = new URL(request.url);
   if (url.pathname !== "/api/youtube/upload-private" || request.method !== "POST") return null;
-  const session = await getSession(request, env);
-  if (!ownerOnly(session)) return json({ ok: false, error: "Owner login required." }, 403);
-  if (request.headers.get("Origin") !== BASE) return json({ ok: false, error: "Same-origin request required." }, 403);
+  const serviceAuthorized = await isYouTubeVideoBuilderAuthorized(request, env);
+  const session = serviceAuthorized ? null : await getSession(request, env);
+  if (!serviceAuthorized && !ownerOnly(session)) return json({ ok: false, error: "Owner login required." }, 403);
+  if (!serviceAuthorized && request.headers.get("Origin") !== BASE) return json({ ok: false, error: "Same-origin request required." }, 403);
   if (!env.DB || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.META_TOKEN_ENCRYPTION_KEY) {
     return json({ ok: false, error: "YouTube upload credentials or database are not configured." }, 503);
   }
@@ -121,10 +128,14 @@ export async function handleYouTubeUpload(request, env) {
   if (video.size < 1 || video.size > MAX_VIDEO_BYTES) {
     return json({ ok: false, error: "Choose a non-empty video no larger than 64 MB." }, 400);
   }
-  const post = await env.DB.prepare("SELECT id,platform,status,platform_post_id,caption,description FROM social_posts WHERE id=?")
+  const post = await env.DB.prepare("SELECT s.id,s.platform,s.status,s.platform_post_id,s.caption,s.description,p.title AS product_title FROM social_posts s LEFT JOIN products p ON p.id=s.product_id WHERE s.id=?")
     .bind(postId).first();
   if (!post || post.platform !== "youtube" || post.status !== "draft") {
     return json({ ok: false, error: "A saved YouTube draft is required." }, 404);
+  }
+  if (serviceAuthorized) {
+    const builderJob = await env.DB.prepare("SELECT status FROM youtube_video_builder_jobs WHERE post_id=?").bind(postId).first();
+    if (builderJob?.status !== "building") return json({ ok: false, error: "This draft has not been claimed by the cloud video builder." }, 403);
   }
   if (post.platform_post_id && !String(post.platform_post_id).startsWith("uploading:")) {
     return json({ ok: false, error: "This draft already has a YouTube video. Duplicate upload is blocked." }, 409);
@@ -180,7 +191,7 @@ export async function handleYouTubeUpload(request, env) {
     }
     const accessToken = await getAccessToken(connection, env);
     if (!uploadSession) {
-      const title = String(post.caption || "PakThai Tech PC Hardware Spotlight").replace(/\s+/g, " ").trim().slice(0, 100);
+      const title = String(post.product_title || post.caption || "PakThai Tech PC Hardware Spotlight").replace(/\s+/g, " ").trim().slice(0, 100);
       const description = String(post.description || post.caption || "").slice(0, 5000);
       const metadata = {
         snippet: { title, description, categoryId: "22" },
@@ -269,6 +280,8 @@ export async function handleYouTubeUpload(request, env) {
       .bind(videoId, permalink, postId, claimId).run();
     if (!finalized.meta?.changes) throw new Error("YouTube accepted the private upload but the local draft could not be finalized. Check YouTube Studio.");
     await env.DB.prepare("DELETE FROM youtube_upload_sessions WHERE post_id=?").bind(postId).run();
+    await env.DB.prepare("UPDATE youtube_video_builder_jobs SET status='uploaded_private',lease_until=0,retry_after=0,last_error=NULL,updated_at=CURRENT_TIMESTAMP WHERE post_id=?")
+      .bind(postId).run();
     return json({
       ok: true, status: "uploaded_private", video_id: videoId, permalink,
       privacy_status: "private",
@@ -280,6 +293,8 @@ export async function handleYouTubeUpload(request, env) {
       .bind(message, postId, claimId).run();
     await env.DB.prepare("UPDATE youtube_upload_sessions SET lock_token=NULL,lock_expires_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE post_id=? AND lock_token=?")
       .bind(postId, lockToken).run();
+    await env.DB.prepare("UPDATE youtube_video_builder_jobs SET status='failed',lease_until=0,retry_after=?,last_error=?,updated_at=CURRENT_TIMESTAMP WHERE post_id=?")
+      .bind(Date.now() + 15 * 60 * 1000, message, postId).run();
     return json({ ok: false, error: message, status: "resume_available" }, 502);
   }
 }

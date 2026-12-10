@@ -1,0 +1,35 @@
+name: PakThai YouTube Private Video Builder
+
+on:
+  schedule:
+    - cron: "30 21 * * *"
+    - cron: "30 22 * * *"
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: pakthai-youtube-video-builder
+  cancel-in-progress: false
+
+jobs:
+  render-and-upload-private:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out PakThai source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install free FFmpeg encoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          ffmpeg -version | head -n 1
+      - name: Render catalog videos and upload privately
+        run: node tools/youtube-video-builder.mjs

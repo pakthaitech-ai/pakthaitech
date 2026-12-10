@@ -1,29 +1,92 @@
 # NEXT SESSION — START HERE
-Updated: 2026-12-09 (Asia/Karachi)
+Updated: 2026-12-09 19:20 PKT
 
 Read first: FINALs/PAKTHAI_FINAL_MASTER_HANDOFF_2026-12-09.md
-This is the single current operational handoff. Older dated operational handoffs are archived; master plans and security/provider evidence remain historical references.
+This is the canonical operational handoff. Older handoffs are historical.
 
-## Current release
-- Git release commits: 17ede43 (full reviewed source/test/docs release), 83a1a5e (image-transform error diagnostics).
-- Production Worker version: 67adc683-dbc4-4514-b983-82e70ad7f8bc; deployment succeeded.
-- Full npm suite: 232 passed, 0 failed; dashboard inline validator passed (2 scripts); Wrangler dry-run passed (835.83 KiB / 186.26 KiB gzip).
-- Live health, Store root, catalog and Bank Alfalah QR returned HTTP 200. Old RAAST QR path returns 404 as intended.
-- Public Shopify-only social image endpoint verified HTTP 200 and image/jpeg; it converts original catalog WebP to JPEG without substituting product photos.
+## Source, release and live verification
+- Current source HEAD: 6eb55fe (handoff-only commit); source code unchanged in this audit. The two handoff documents are intentionally modified. Caption repair source commit: ab4d66a.
+- Latest Wrangler production version: e3c5eee8-256b-4988-8f1e-e7dcc1e70f7f, 100% traffic, uploaded 17:57 PKT. This is after ab4d66a; Cloudflare version listing does not reveal its Git SHA. Confirm the D1 repair result before claiming Facebook captions were edited.
+- Local tests rerun: 234 passed, 0 failed. Dashboard inline validator passed (2 scripts). Wrangler dry-run: 840.60 KiB / 187.23 KiB gzip.
+- Live smoke: Worker /api/health 200; /api/catalog 200, 500 products; Worker root 200; Store Pages root and app.js 200. Store analytics beacon present. No Store Pages source changed; no Pages deploy needed.
+- Cloudflare Workers public status was degraded during audit, but latest Worker deployment is serving. Do not redeploy without a source change or verified need.
 
-## Current engine state / verify next scheduled run
-- Seller/buyer AI screening previously failed because production fallback model was deprecated and Gemma thinking consumed the short output budget. New model settings are deployed; scheduled live run at 17:45/17:55 PKT must be checked in D1 Owner status keys ai_screening_last_status and buyer_screening_last_status.
-- Real buyers 0, active requirements 0, sellers 8 pending, opportunities 0. 221 buyer prospects and 207 seller prospects remain unverified; no fake leads, offers or requirements.
-- WhatsApp remains NOT_VERIFIED and automation OFF. Owner approval still required for quotes, prices, orders and customer outreach.
+## Engine / Owner dashboard — check next
+- Current Owner dashboard: Catalog sync COMPLETE at 2026-12-09T14:10:10.662Z; cursor 0, batch 1, failed 0; public catalog 500.
+- Owner dashboard current capture: seller screening RECORDED 13:10:03Z (2 screened, zero high-fit); buyer screening IN_PROGRESS 13:20:03Z (1 screened, zero high-fit). Recheck buyer status after it finishes; recorded/screened does not qualify leads.
+- Current counts: buyers 0, active requirements 0, sellers 9 (pending/unverified candidate included), opportunities 0; buyer prospects 221 unreviewed, seller prospects 207 unverified. No verified demand/offers yet.
+- WhatsApp code status NOT_VERIFIED; automation OFF. Quotes, prices, orders, customer outreach require Owner review. Paid SaaS signup/billing remains OFF.
 
-## Social publishing
-- Five product slots/day rotate through 500 catalog products and wrap after the last eligible ID.
-- Facebook, Instagram and Threads organic publisher now deployed at 12:50, 14:50, 16:50, 18:50, 20:50 PKT. Instagram/Threads connections exist; check provider post IDs/permalinks after next slots.
-- TikTok Production version is currently Draft with Submit for review available; history records Recalled submission by Developer Dec 9 17:17 PKT. The earlier In Review backlog notice is stale for this current version. No recall/resubmit was performed in this session; browser access is read-only. Review demo Download.mp4 not inspected. Sandbox connected but no upload record; no local video asset found.
-- YouTube OAuth connected and private resumable upload code exists, but no video asset or public scheduled upload. X/Google Business remain provider-gated.
-- Paid campaigns/boosts, WhatsApp/Gmail auto outreach, TikTok Direct Post and public YouTube publishing remain OFF.
+## Social and provider gates
+- Five unique product slots/day/platform across seven destinations; Facebook/Instagram/Threads organic schedule at 12:50, 14:50, 16:50, 18:50, 20:50 PKT. Check provider IDs/permalinks and repair status after the recent slots; no public post was initiated by this audit.
+- Facebook caption repair is in source commit ab4d66a and likely included in latest upload; verify D1 setting facebook_caption_repair_20261209 and last-status result before stating repair completed.
+- TikTok current master handoff: app portal reported IN REVIEW; Inbox Draft only, Direct Post OFF. Sandbox connected but no upload record/video asset confirmed. Do not recall/resubmit/add scopes while in review.
+- YouTube OAuth connected; resumable upload is private and Owner/quota-gated; no public scheduled video. X/Google Business remain provider-gated. Paid ads/boosts OFF.
+- Store browsing stays free; paid SaaS tiers are proposed, not a live checkout. Keep backups, OAuth credentials, .env and diagnostics out of Git/Pages; never expose secrets.
 
-## Monetization / safe release
-- Store browsing and PakThai Owner entitlement are free. Paid SaaS tiers are proposed; public signup/billing remains OFF pending Safepay merchant onboarding, billing webhooks, security and beta gates. No customer charge or completed order was verified.
-- Store Pages already has current catalog proxy and payment QR; do not redeploy Pages unless new Store changes are made.
-- Keep backups/snapshots/diagnostic outputs excluded from Git and Pages. Never expose secrets. User authorized necessary deployment; no repeated permission request needed.
+[Audit completed on DESKTOP-MRO7VUR. Owner-authenticated D1 and provider post receipts remain the next live verification.]
+
+## Current requested completion — honest remaining gates (Dec 9 19:20 PKT)
+- Live dashboard: Catalog COMPLETE; seller screening RECORDED (2 screened, zero high-fit); buyer screening IN_PROGRESS (1 screened, zero high-fit); discovery 10/5/4 saved; phase 2 COMPLETE. Current real counts buyers 0, requirements 0, sellers 9 pending/unverified, opportunities 0. 221 buyer and 207 seller prospects remain unverified.
+- U4 advanced specs, U5 verified landed-cost quote, U6 unified CRM timeline remain roadmap PARTIAL; do not mark done without source-backed specification fields, Owner-sourced dated rates, and existing-record audit/link validation.
+- Current Worker e3c5eee8-256b-4988-8f1e-e7dcc1e70f7f is latest 100% production version after ab4d66a. Tests 234/234; inline validator and dry-run passed; live Worker/Store smoke all 200. No code patch was made in this audit, so no new deploy is justified.
+- Provider/account blockers: TikTok review + video asset, X/GBP API access, Meta sender code NOT_VERIFIED, paid SaaS merchant/checkout; keep Direct Post, WhatsApp automation, billing and paid ads OFF. No provider actions or external messages without their required Owner/provider steps.
+
+
+## Latest live handoff — 2026-12-10
+Read `FINALs/PAKTHAI_LIVE_HANDOFF_2026-12-10.md` first. It supersedes older snapshots where they conflict.
+- Worker deployed: `385b3631-4c4f-45bd-96aa-4cbc38b07724`; 234/234 tests pass; Wrangler dry-run pass; live health/catalog/JPEG proxy return HTTP 200; catalog has 500 products.
+- Catalog sync COMPLETE at 2026-12-10T04:43:40.503Z (last batch saved 2, failures 0).
+- Organic auto-publishing is ON for connected Facebook, Instagram and Threads only. Today's 35 drafts are scheduled for 12:00 PKT and publishing slots start 12:50 PKT. TikTok/X/Google Business are provider-gated; YouTube remains private/manual and needs a video asset.
+- WhatsApp stays OFF because sender verification is NOT_VERIFIED. Paid ads/boosts OFF. Buyers 0, active requirements 0, opportunities 0; prospect lists remain unverified. U4/U5/U6 are partial.
+- Do not claim today's social posts published until D1 has provider IDs/permalinks. No quote/order/payment/partner outreach was initiated in this release.
+
+
+2026-12-10: U6 read-only Lead-to-Order Timeline added to Owner Dashboard and deployed. Owner-only API aggregates existing inquiry, approval, opportunity, quote, order, purchase and delivery events. Tests 235/235 PASS; inline validator, node syntax check, git diff check and Wrangler dry-run PASS. Production Worker version 4b9eab56-28de-4a9f-9667-4d95ac8e3a15. No outbound messages or commercial transactions triggered. External provider approvals, media asset, verified costs/FX and real business records remain required for full U1-U6 operational completion.
+
+
+2026-12-10 follow-up: U5 stores SBP 9-Dec-2026 READY reference FX (THB 8.1397; KRW 0.2093) with source/date metadata and explicit reference-only warning; other landed costs remain unconfigured, so quotes stay blocked. U6 timeline now displays available linked request/opportunity/order IDs. TikTok review page has Download.mp4 attached but history shows submission recalled on 9-Dec; local media inventory also found a 100-second candidate video not uploaded to YouTube because its content was not verified. Latest Worker version 301a1b6f-9dba-485f-86e8-2c34e5114a71; tests 235/235 PASS, dry-run PASS, health/owner HTTP 200, timeline API unauthorized HTTP 401 as expected. No outbound messages or commercial transactions triggered.
+
+
+## 2026-12-10 — Autonomous social content factory (deployed)
+- Added `src/social-content-factory.js`: Workers AI model `@cf/zai-org/glm-4.7-flash` generates distinct Facebook, Instagram, Threads, X, Google Business and TikTok captions, plus TikTok/YouTube scripts and YouTube metadata from the five rotating catalog products.
+- Integrated AI generation into the existing daily 12:00 Asia/Karachi draft job and Owner manual Generate action. Each product uses one AI request for all seven destinations. If the model is unavailable, JSON is invalid, any required platform copy is missing, the exact product title is omitted, or unsupported sales claims are detected, the generator safely falls back to the deterministic catalog template.
+- Added tests for platform-specific copy, script generation, unsupported claim rejection, missing product title rejection and AI outage fallback. Full suite: 239/239 PASS. Inline dashboard validation PASS; Node syntax checks PASS; git diff --check PASS (only existing LF/CRLF warnings); Wrangler dry-run PASS (856.40 KiB / 191.29 KiB gzip).
+- Production Worker deployed: version `c962c6f3-72b8-4d03-890e-b38a4c831b14`; existing cron triggers preserved (`0 2 * * *`, `0 4 * * *`, `*/10 * * * *`). Live `/api/health` HTTP 200; unauthenticated `/social-publishing` HTTP 401 as expected for Owner-only page.
+- Live AI content generation has NOT YET been confirmed from a post-deploy scheduled run. Next 12:00 PKT generation should create 35 drafts and record AI-generated/fallback product counts. Existing Facebook/Instagram/Threads auto-publish slots remain 12:50, 14:50, 16:50, 18:50 and 20:50 PKT.
+- Actual MP4 video rendering remains disabled. Cloudflare's available third-party text-to-video models are metered; no paid video generation was enabled or invoked. TikTok/YouTube scripts are now generated automatically, but an approved cost-capped renderer and persistent public media storage are still needed before the engine can make and upload video files itself.
+- X, Google Business and TikTok remain blocked by provider connection/approval; YouTube remains private/manual. No social post was manually published during this deployment; no WhatsApp, customer outreach, commercial quote/order, paid ad or boost was triggered.
+- Backup snapshot: `_MASTER_CONTROL/snapshot/autonomous-social-factory-20261210-101328/`.
+
+
+## 2026-12-10 — Free-tier autonomous social scheduling update
+- Replaced the daily social preparation time from 12:00 PKT to a pre-dawn Cloudflare Cron window: 00:00–00:50 PKT, retried every ten minutes until a daily run is saved. The existing `*/10 * * * *` Cloudflare trigger invokes the idempotent scheduler independently of the Owner dashboard, browser and local PC; no local machine needs to stay powered on.
+- The daily generation remains idempotent by Pakistan date and prepares 35 drafts (5 catalog products × 7 destinations). The five publishing slots remain 12:50, 14:50, 16:50, 18:50 and 20:50 PKT for currently supported/authorized Meta destinations.
+- AI caption/script generation uses Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash`, which Cloudflare lists among models available on Workers Free. Free Workers AI allocation is 10,000 Neurons/day shared across AI use; requests stop at the free allocation rather than silently authorizing paid overage. The engine uses five bounded AI calls per daily batch and falls back to catalog-grounded templates if the model fails or validation rejects its response.
+- The existing product catalog's exact image is used for Facebook/Instagram creative; no fake product image or unsupported specs are generated. AI creates platform copy and TikTok/YouTube video scripts automatically.
+- A free, dependable server-side MP4 encoder is not configured/available in this Worker. No third-party paid video generation, paid ads, boosts, or other paid service has been enabled. TikTok/YouTube cannot auto-upload until a genuine video file exists and provider permissions/approval gates are satisfied. X and Google Business remain blocked pending their provider access. This limitation is surfaced honestly in the Social Publishing status.
+- Added tests for Pakistan-time midnight scheduling and retries: full suite 240/240 PASS; inline dashboard validation PASS; Node syntax checks PASS; `git diff --check` PASS; Wrangler dry-run PASS (856.98 KiB / 191.47 KiB gzip).
+- Production Worker deployed: version `329563a6-7e64-4c2a-acd1-41565c7d7633`. Existing Cloudflare Cron triggers confirmed in deploy output: `0 2 * * *`, `0 4 * * *`, `*/10 * * * *`. Live `/api/health` returned HTTP 200; unauthenticated `/social-publishing` returned HTTP 401 as expected (Owner-only).
+- No posts were manually triggered or newly published in this deployment. Existing Meta publishing schedule remains configured; no WhatsApp, customer outreach, commercial quote/order, payment, paid ad or boost was triggered.
+
+
+## 2026-12-10 — Social Cron missed-run recovery
+- Live dashboard/D1 audit at 10:29–10:40 PKT showed latest `social_publishing_runs.run_date=2026-12-09`; no 10-Dec batch existed yet. The normal 00:00–00:50 PKT preparation window had been missed.
+- Updated `runScheduledSocialDraft()` so every ten-minute Cloudflare Cron checks the Pakistan-date run key; if today's run is absent, it creates the 35 drafts once, even after the normal midnight window. Existing date-keyed idempotency prevents duplicate daily batches. This removes reliance on a manual dashboard click for missed runs.
+- Added a regression test proving catch-up outside the midnight window creates 35 drafts once and the next Cron tick skips as duplicate.
+- Full suite: 241/241 PASS; inline dashboard validation PASS; `node --check` and `git diff --check` PASS; Wrangler dry-run PASS (857.03 KiB / 191.46 KiB gzip).
+- Backup snapshot: `_MASTER_CONTROL/snapshot/social-cron-catchup-20261210-103459/`.
+- Production Worker deployed: `2be1894c-3169-4e37-80b6-e98361ce54d2`; Cron triggers remain `0 2 * * *`, `0 4 * * *`, `*/10 * * * *`; `/api/health` returned HTTP 200.
+- Post-deploy D1 checks at approximately 10:40 PKT still showed the latest run as 2026-12-09. Therefore the first live catch-up invocation is NOT YET VERIFIED; do not claim 10-Dec drafts or AI copy were generated until D1 shows the 2026-12-10 run. The browser connector is read-only in this session, so the Owner dashboard Generate button could not be pressed remotely.
+- No social posts were published, no video uploaded, and no paid tools/ads/boosts or commercial actions were triggered by this change.
+
+
+## 2026-12-10 — Free YouTube cloud video builder (prepared; activation pending)
+
+- Added `src/youtube-video-builder.js`: authenticated cloud job claiming, D1 leases, daily-draft catch-up, exact catalog image validation, bounded retries, and explicit render-failure reporting. The builder can claim only today's five YouTube drafts and requires the existing connected YouTube account with the `youtube.upload` scope.
+- Added `tools/youtube-video-builder.mjs`: downloads the real catalog product image, uses free FFmpeg to render a 20-second 1080×1920 MP4 with catalog title/category and the generated video script, then sends it through the existing encrypted resumable uploader. No paid video API, synthetic product image, stock/warranty/discount claim, or copyrighted music is used.
+- Added `.github/workflows/youtube-video-builder.yml`: GitHub-hosted Ubuntu runner, FFmpeg installed in the job, three scheduled runs at 21:30, 22:30 and 23:30 UTC (02:30, 03:30 and 04:30 Pakistan time) to allow safe retries, plus manual workflow dispatch. The workflow is designed for no local-PC or dashboard uptime dependency.
+- The deployed Worker accepts builder uploads only with a dedicated bearer secret and only for a D1 job currently claimed by the builder. Existing upload quota cap (5/day), resumable-session checks, duplicate protection, and PRIVATE privacy status remain in force. No public upload or scheduling path was added.
+- Added six builder tests and a service-upload test. Targeted YouTube tests: 15/15 PASS. Full project suite: 248/248 PASS. Inline dashboard validator PASS. Node syntax checks PASS. `git diff --check` PASS (only existing LF/CRLF warnings). Wrangler dry-run PASS: 866.17 KiB / 195.60 KiB gzip.
+- Worker source is deployed as version `4ba9e868-adf1-4dfe-9d45-ba1e6abd6642`; live `/api/health` returned HTTP 200 and an unauthenticated builder claim returned HTTP 401 as expected. Activation is still pending: the GitHub workflow has not been pushed to the repository and `YOUTUBE_VIDEO_BUILDER_TOKEN` is not configured as a Cloudflare Worker secret plus matching GitHub Actions repository secret. The GitHub connector is not connected in this session. No MP4 has been rendered or uploaded. Do not claim the builder is running until GitHub workflow and both secrets are verified.
+- Local Windows PC has no FFmpeg installation; the hosted GitHub runner installs FFmpeg at runtime. No real video was generated or uploaded during these code tests. Public publishing remains OFF.

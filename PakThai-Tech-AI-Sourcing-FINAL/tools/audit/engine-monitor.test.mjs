@@ -96,3 +96,27 @@ test('U4 status accurately distinguishes basic Store comparison from advanced sp
   assert.ok(html.includes('PARTIAL - BASIC COMPARISON DEPLOYED'));
   assert.ok(html.includes('missing specs are never inferred'));
 });
+
+test('U6 lead-to-order timeline is Owner-only, read-only and exposed in Seller History', async () => {
+  const denied = await worker.fetch(new Request('https://worker.test/api/lead-order-timeline'), env);
+  assert.equal(denied.status, 401);
+  const login = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'owner', password: env.OWNER_LOGIN_PASSWORD })
+  }), env);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const response = await worker.fetch(new Request('https://worker.test/api/lead-order-timeline', { headers: { cookie } }), env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.ok, true);
+  assert.deepEqual(data.timeline, []);
+  assert.deepEqual(data.counts, { inquiries: 0, quotations: 0, orders: 0, purchases: 0, deliveries: 0 });
+  const page = await worker.fetch(new Request('https://worker.test/owner'), env);
+  const html = await page.text();
+  assert.ok(html.includes('Lead-to-Order Timeline (U6)'));
+  assert.ok(html.includes('function loadLeadOrderTimeline()'));
+  assert.ok(html.includes('READ-ONLY TIMELINE DEPLOYED'));
+  assert.ok(html.includes('Linked IDs'));
+  assert.ok(html.includes('PARTIAL - DATED SBP FX REFERENCE SET'));
+  assert.ok(html.includes('fx_reference_source'));
+});

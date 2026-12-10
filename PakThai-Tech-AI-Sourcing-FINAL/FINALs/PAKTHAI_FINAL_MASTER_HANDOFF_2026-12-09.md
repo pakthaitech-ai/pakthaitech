@@ -4,7 +4,7 @@ Canonical resume file: FINALs/PAKTHAI_FINAL_MASTER_HANDOFF_2026-12-09.md
 Git project root: D:\pakthai
 
 ## Executive status
-The previously deployed Worker release (Cloudflare version 67adc683-dbc4-4514-b983-82e70ad7f8bc, 100% traffic per release log) contains the AI model settings fix and the Facebook/Instagram/Threads organic publisher. Live screening has now run successfully after that deployment. A newer safe caption-repair commit (HEAD ab4d66a) passed tests and dry-run, but its deployment is currently blocked by repeated Cloudflare Workers API 500 errors; no claim that this commit is live.
+Live release re-check (Dec 9, 19:05 PKT): Wrangler deployment history shows the newest production version is e3c5eee8-256b-4988-8f1e-e7dcc1e70f7f at 100% traffic, created 17:57 PKT. This is newer than the earlier 67adc/592f deployments and was uploaded after caption-repair commit ab4d66a (17:44 PKT). Cloudflare's version listing does not expose the Git SHA, so exact source-to-version mapping is not independently shown; treat the repair as likely deployed, and verify its D1 repair status before claiming existing captions were corrected. The earlier API 500 deployment blockage was subsequently overcome by a later successful version upload. Live Worker health and catalog were rechecked HTTP 200; existing production code is serving traffic. No additional deploy was needed in this check.
 
 ## 1. TikTok — latest user-provided portal status
 The user reports the current pakthai tech app version shows IN REVIEW and TikTok's high-volume review-delay notice. This is provider review; the message gives no ETA and cannot be fixed by Worker code.
@@ -17,11 +17,10 @@ The user reports the current pakthai tech app version shows IN REVIEW and TikTok
 
 ## 2. AI Sourcing Engine — live recovery and remaining funnel
 Live Owner Dashboard / D1 after the deployed model fix:
-- Seller screening run at 2026-12-09 13:10 UTC: successful; 2 prospects assessed, 1 pending seller record created, 1 retained for more evidence.
-- Buyer screening run at 13:20 UTC: successful; 1 prospect assessed, no high-fit buyer established; held for Owner verification.
+- Current Owner dashboard observation: seller screening RECORDED at 2026-12-09T13:10:03.360Z; 2 screened, high-fit hints 0. Buyer screening IN_PROGRESS at 2026-12-09T13:20:03.448Z; 1 screened, high-fit hints 0. Do not label buyer screening successful/complete until status becomes terminal.
 - This confirms the generic Primary and fallback AI models returned no usable assessment error has recovered for these scheduled runs. It does not mean all leads are qualified.
-- Previously observed market pools: 221 buyer prospects and 207 seller prospects, unverified. Business counts at the latest baseline: buyers 0, active requirements 0, sellers 8 pending, opportunities 0. One pending seller was added by the successful screening run; never treat it as verified.
-- Catalog contains 500 products. Latest sync snapshot was PARTIAL at cursor 480; scheduled sync must complete and return COMPLETE.
+- Current Owner dashboard counts: buyers 0, active requirements 0, sellers 9, opportunities 0. Unverified pools: 221 market buyer prospects (all unreviewed) and 207 seller prospects. Seller total is now 9 (one pending AI-created candidate); it is not verified/active demand or stock.
+- Owner dashboard re-read during the current audit: Catalog sync COMPLETE at 2026-12-09T14:10:10.662Z; cursor 0, last batch saved 1, failed 0, cycle failures 0. Public catalog 500 products. Treat this as a successful recorded run; the source list may refresh again on schedule.
 - The real safe funnel is public discovery → AI assessment → Owner verification → real Buyer/Requirement or verified Seller/current offer → matching → internal opportunity → verified landed cost → Owner-approved quote → approved communication → order/history. A public prospect or AI score is not a customer, purchase intent, stock, or an offer.
 - Store order/quote intake is available: request is sent to Owner review and offers a customer-initiated WhatsApp continuation. Customer orders/quotes/prices remain Owner-approved.
 - WhatsApp sender remains CONNECTED/quality GREEN but code status NOT_VERIFIED; automation is OFF and Meta support case remains open. Do not retry codes, register, disconnect, or re-register.
@@ -43,11 +42,13 @@ Live Owner Dashboard / D1 after the deployed model fix:
 - Bank QR is a manual payment method for Store/order flow, not proof of an automated recurring SaaS billing gateway. Do not enable paid subscriptions until merchant/provider, verified payment callback/webhook, refund/failed-payment handling, receipts, and Owner reconciliation are implemented and tested. Do not fabricate payment confirmation or change bank details.
 
 ## 5. Deployment, tests, and Cloudflare error
-- Current tracked Git tree is clean; project root is D:\pakthai. Local browser profiles, OAuth client-secret JSONs, .env, logs, backups, one-off diagnostics and smoke pages are excluded by .gitignore and must stay outside release bundles. No secret values were read or exposed.
-- Full local suite: 234 tests passed, 0 failed. Dashboard inline validator passed (2 scripts; dashboard HTTP 200). Wrangler dry-run passed: 840.60 KiB / 187.23 KiB gzip.
-- Attempted deployment of HEAD ab4d66a three times (Wrangler 4.163.0 twice, then 4.172.1). Each failed before upload with Cloudflare API response GET /accounts/.../workers/services/pakthai-ai-sourcing -> 500 Internal Server Error (Ray IDs logged locally: a6745cd4ea808e3a-KHI, a6745d2a0ca2815b-KHI, a6745e0faec24b55-KHI). Cloudflare Workers was shown degraded on the official status page at audit time. This is a provider-side API failure, not a test or bundle error.
-- Live Worker and Store endpoints remain serving; no rollback or config changes were made. Retry deployment when Cloudflare API recovers, then verify deployed version/health and caption-repair status.
-- Do not run blanket Pages deploy or alter OAuth/payment/WhatsApp secrets to work around this API error.
+- Project root is D:\pakthai. Source code tree was clean before this audit; only the two handoff documents are now modified intentionally. Local browser profiles, OAuth client-secret JSONs, .env, logs, backups, one-off diagnostics and smoke pages are excluded by .gitignore and must stay outside release bundles. No secret values were read or exposed.
+- Current source checkout HEAD is 6eb55fe (handoff-only commit after ab4d66a). The tracked source tree was clean before this audit's documentation refresh; only the two handoff files are now modified. Full local suite rerun: 234 tests passed, 0 failed; inline dashboard validator passed (2 scripts). Wrangler dry-run passed: 840.60 KiB / 187.23 KiB gzip.
+- Cloudflare Wrangler deployment history was checked live: newest production version e3c5eee8-256b-4988-8f1e-e7dcc1e70f7f has 100% traffic, created Dec 9 17:57 PKT. This later successful upload supersedes the earlier API 500 failures. Cloudflare's listing does not report a Git SHA, so verify D1 caption-repair status before stating the existing posts were edited.
+- Live smoke checks: Worker /api/health HTTP 200; /api/catalog HTTP 200 with 500 products; Worker root HTTP 200; Store Pages root and app.js HTTP 200. Store analytics beacon is present. Store Pages source was not changed; no Pages redeploy was performed.
+- Cloudflare public status was showing Workers degraded at the time of this audit; deployed Worker continues serving. No secrets, OAuth/payment/WhatsApp settings, or provider connections were changed. No additional Worker deployment was necessary after confirming the newest version is already at 100% traffic.
+- Owner dashboard was re-read in this audit: catalog COMPLETE; seller screening RECORDED (2 assessed); buyer screening IN_PROGRESS (1 assessed); Pakistan discovery 10 seen/saved, Thailand 5, South Korea 4; sourcing phase 2 COMPLETE. Provider post receipts and caption-repair D1 status were not independently inspected. Continue checking those before claiming every platform/post/repair complete.
+- Do not run blanket Pages deploy or alter OAuth/payment/WhatsApp secrets to work around provider incidents.
 
 ## 6. Handoff cleanup and actions not taken
 - Older duplicate dated handoffs were moved to FINALs/_ARCHIVE_OLD_HANDOFFS; audit evidence/backups were retained, not deleted.
