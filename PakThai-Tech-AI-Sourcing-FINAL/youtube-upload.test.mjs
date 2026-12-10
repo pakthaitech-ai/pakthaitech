@@ -161,6 +161,26 @@ test("YouTube upload initializes resumable private session, sends chunks and rec
   } finally { globalThis.fetch = originalFetch; sqlite.close(); }
 });
 
+test("Google invalid_grant marks the YouTube connection for reauthorization", async () => {
+  const { env, sqlite, cookie, DB } = await setup();
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async input => {
+      if (String(input) === "https://oauth2.googleapis.com/token") {
+        return Response.json({ error: "invalid_grant" }, { status: 400 });
+      }
+      throw new Error("Upload must not start after invalid_grant");
+    };
+    const response = await uploadRequest(env, cookie);
+    assert.equal(response.status, 502);
+    const connection = await DB.prepare("SELECT connection_status FROM youtube_social_connections WHERE id=1").first();
+    assert.equal(connection.connection_status, "reauthorization_required");
+    const post = await DB.prepare("SELECT media_status,platform_post_id FROM social_posts WHERE id=1").first();
+    assert.equal(post.media_status, "upload_failed_needs_review");
+    assert.match(post.platform_post_id, /^uploading:/);
+  } finally { globalThis.fetch = originalFetch; sqlite.close(); }
+});
+
 test("YouTube upload blocks duplicate uploads after success without contacting Google", async () => {
   const { env, sqlite, cookie, DB } = await setup();
   const originalFetch = globalThis.fetch;

@@ -146,6 +146,10 @@ async function main() {
     signal: AbortSignal.timeout(60000)
   });
   const batch = await response.json().catch(() => ({}));
+  if (response.status === 409 && /not connected with the required youtube\.upload permission/i.test(String(batch.error || ""))) {
+    console.log("YouTube private builder paused: Google reauthorization is required. No drafts were claimed or uploaded.");
+    return;
+  }
   if (!response.ok || !batch.ok) throw new Error(batch.error || "Worker could not claim YouTube video jobs.");
   const jobs = Array.isArray(batch.jobs) ? batch.jobs.slice(0, 5) : [];
   console.log("Pakistan date:", batch.date, "| jobs claimed:", jobs.length);
