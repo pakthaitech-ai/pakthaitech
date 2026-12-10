@@ -171,7 +171,7 @@ async function main() {
     try {
       console.log("Rendering catalog product:", job.post_id, job.title);
       const rendered = await buildVideo(job, dir);
-      console.log("Uploading PRIVATE video:", job.post_id, "bytes:", rendered.bytes.length);
+      console.log("Uploading PRIVATE video (public publishing disabled):", job.post_id, "bytes:", rendered.bytes.length);
       const result = await uploadVideo(job, rendered.bytes);
       succeeded++;
       console.log("PRIVATE upload complete:", job.post_id, result.permalink, "bytes:", rendered.bytes.length);
