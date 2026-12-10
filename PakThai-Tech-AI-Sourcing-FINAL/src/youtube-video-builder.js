@@ -1,4 +1,4 @@
-import { createDailySocialDrafts, pakistanDateParts } from "./social-publishing.js";
+﻿import { createDailySocialDrafts, pakistanDateParts } from "./social-publishing.js";
 
 const SCOPE = "https://www.googleapis.com/auth/youtube.upload";
 const json = (body, status = 200) => Response.json(body, {
@@ -48,13 +48,23 @@ async function verifyGitHubActionsOidcToken(token) {
     const expected = {
       iss: "https://token.actions.githubusercontent.com",
       aud: "pakthai-youtube-video-builder",
-      sub: "repo:pakthaitech-ai/pakthaitech:ref:refs/heads/main",
+      repository_owner: "pakthaitech-ai",
       repository: "pakthaitech-ai/pakthaitech",
       ref: "refs/heads/main",
       workflow_ref: "pakthaitech-ai/pakthaitech/.github/workflows/youtube-video-builder.yml@refs/heads/main"
     };
     const mismatches = Object.keys(expected).filter(key => claims[key] !== expected[key]);
     if (mismatches.length) return reject("claim_mismatch:" + mismatches.join(","));
+    // GitHub now issues immutable subjects for new, renamed or transferred repositories.
+    // Accept only the exact legacy subject or the exact repo/owner-ID-bound form,
+    // while independently pinning repository, owner, ref and workflow_ref above.
+    const legacySubject = "repo:pakthaitech-ai/pakthaitech:ref:refs/heads/main";
+    const ownerId = String(claims.repository_owner_id || "");
+    const repositoryId = String(claims.repository_id || "");
+    const immutableSubject = /^\d+$/.test(ownerId) && /^\d+$/.test(repositoryId)
+      ? `repo:pakthaitech-ai@${ownerId}/pakthaitech@${repositoryId}:ref:refs/heads/main`
+      : "";
+    if (claims.sub !== legacySubject && claims.sub !== immutableSubject) return reject("claim_mismatch:sub");
     if (!["schedule", "workflow_dispatch"].includes(claims.event_name)) return reject("event_name_mismatch");
     if (!Number.isFinite(Number(claims.exp)) || Number(claims.exp) <= now ||
         (claims.nbf && Number(claims.nbf) > now + 30) ||

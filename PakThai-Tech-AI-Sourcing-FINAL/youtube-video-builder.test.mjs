@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { webcrypto } from "node:crypto";
@@ -167,7 +167,10 @@ async function signedOidcToken(overrides = {}) {
     iss: "https://token.actions.githubusercontent.com",
     aud: "pakthai-youtube-video-builder",
     sub: "repo:pakthaitech-ai/pakthaitech:ref:refs/heads/main",
+    repository_owner: "pakthaitech-ai",
     repository: "pakthaitech-ai/pakthaitech",
+    repository_owner_id: "12345",
+    repository_id: "67890",
     ref: "refs/heads/main",
     workflow_ref: "pakthaitech-ai/pakthaitech/.github/workflows/youtube-video-builder.yml@refs/heads/main",
     event_name: "schedule",
@@ -203,6 +206,28 @@ test("GitHub Actions OIDC identity can claim YouTube jobs without a long-lived s
   }
 });
 
+
+test("GitHub Actions OIDC accepts the immutable repository-ID subject for the pinned repository", async () => {
+  const { sqlite, env } = await setup();
+  const originalFetch = globalThis.fetch;
+  env.YOUTUBE_VIDEO_BUILDER_TOKEN = "";
+  env.YOUTUBE_VIDEO_BUILDER_ENABLED = "true";
+  try {
+    globalThis.fetch = async (input, init = {}) => {
+      if (String(input) === OIDC_JWKS_URL) return Response.json({ keys: [oidcPublicJwk] });
+      return originalFetch(input, init);
+    };
+    const token = await signedOidcToken({
+      sub: "repo:pakthaitech-ai@12345/pakthaitech@67890:ref:refs/heads/main"
+    });
+    const response = await handleYouTubeVideoBuilder(request("/api/youtube/video-builder/claim", token), env);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).claimed, 5);
+  } finally {
+    globalThis.fetch = originalFetch;
+    sqlite.close();
+  }
+});
 test("GitHub Actions OIDC rejects a different repository even with a valid signature", async () => {
   const { sqlite, env } = await setup();
   const originalFetch = globalThis.fetch;
