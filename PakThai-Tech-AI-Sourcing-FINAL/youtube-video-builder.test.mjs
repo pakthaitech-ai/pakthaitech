@@ -169,7 +169,7 @@ async function signedOidcToken(overrides = {}) {
     sub: "repo:pakthaitech-ai/pakthaitech:ref:refs/heads/main",
     repository: "pakthaitech-ai/pakthaitech",
     ref: "refs/heads/main",
-    workflow_ref: "pakthaitech-ai/pakthaitech/PakThai-Tech-AI-Sourcing-FINAL/.github/workflows/youtube-video-builder.yml@refs/heads/main",
+    workflow_ref: "pakthaitech-ai/pakthaitech/.github/workflows/youtube-video-builder.yml@refs/heads/main",
     event_name: "schedule",
     iat: now,
     nbf: now - 5,

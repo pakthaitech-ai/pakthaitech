@@ -46,7 +46,7 @@ async function verifyGitHubActionsOidcToken(token) {
         claims.sub !== "repo:pakthaitech-ai/pakthaitech:ref:refs/heads/main" ||
         claims.repository !== "pakthaitech-ai/pakthaitech" ||
         claims.ref !== "refs/heads/main" ||
-        claims.workflow_ref !== "pakthaitech-ai/pakthaitech/PakThai-Tech-AI-Sourcing-FINAL/.github/workflows/youtube-video-builder.yml@refs/heads/main" ||
+        claims.workflow_ref !== "pakthaitech-ai/pakthaitech/.github/workflows/youtube-video-builder.yml@refs/heads/main" ||
         !["schedule", "workflow_dispatch"].includes(claims.event_name) ||
         !Number.isFinite(Number(claims.exp)) || Number(claims.exp) <= now ||
         (claims.nbf && Number(claims.nbf) > now + 30) ||
