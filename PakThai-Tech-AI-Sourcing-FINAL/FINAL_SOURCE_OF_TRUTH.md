@@ -1,6 +1,6 @@
 # PAKTHAI TECH — FINAL SOURCE OF TRUTH
-Last verified/updated: 2026-12-09 (Asia/Karachi)
-Current operational handoff: `FINALs\PAKTHAI_FINAL_MASTER_HANDOFF_2026-12-09.md` — this is the current single start point. Older dated handoffs are archived under `FINALs\_ARCHIVE_OLD_HANDOFFS` and are historical evidence only.
+Last verified/updated: 2026-12-10 13:36 PKT (Asia/Karachi)
+Current operational handoff: `FINALs\PAKTHAI_LIVE_HANDOFF_2026-12-10.md` — this is the current single start point. Older dated handoffs are archived under `FINALs\_ARCHIVE_OLD_HANDOFFS` and are historical evidence only.
 Project root: `D:\pakthai\PakThai-Tech-AI-Sourcing-FINAL` (historical `D:\Horse 2\...` references refer to the former checkout)
 Store: https://pakthai-tech-store.pages.dev/
 Worker: https://pakthai-ai-sourcing.pakthaitech.workers.dev/
@@ -944,7 +944,7 @@ Latest Worker production version `cc43aee8-af73-4032-8ab6-b8a7e7c397c6`. Tests 2
 - No public posts, videos, customer messages, supplier outreach, paid spend, orders, or Google Business changes were initiated by this deployment. External provider approvals remain independent gates.
 - Local audit-script correction is included in the working tree but not in the Worker runtime bundle; it validates the actual three Cron triggers. No application feature/source behavior was changed in this deployment.
 
-## 2026-12-10 � Autonomous engine live verification and security maintenance
+## 2026-12-10 � Autonomous engine live verification and security maintenance
 - Read-only production D1 verification: daily social run 2026-12-10 exists with 35 drafts created (5 each for Facebook, Instagram, Threads, TikTok, YouTube, X and Google Business). Current state: Facebook 1 published + 4 drafts; Instagram 1 published + 4 drafts; Threads 1 published + 4 drafts; TikTok 5 drafts (needs_video_asset); YouTube 5 drafts (needs_video_asset); X 5 drafts; Google Business 5 drafts. No D1 rows were changed by this audit.
 - Verified provider receipts/permalinks for today's first organic slot: Facebook post ID 122139603303475045, permalink https://www.facebook.com/1332312656636628_122139603327475045; Instagram media ID 17941408503408188, permalink https://www.instagram.com/p/DgwqB4HjhQY/; Threads post ID 18036730334863492, permalink https://www.threads.com/@pakthai.tech/post/DgwqBjulu3Q.
 - Latest social run note: Workers AI generated platform copy for 1 of 5 selected products; deterministic catalog-grounded fallback was used for the other 4. This is a verified fallback, not full AI generation. Investigate model invocation/free allocation and capture bounded diagnostics before changing model strategy.
