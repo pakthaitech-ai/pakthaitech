@@ -91,7 +91,7 @@ async function uploadChunk(uploadUrl, accessToken, bytes, offset, total, content
       "Content-Range": "bytes " + offset + "-" + end + "/" + total
     },
     body: bytes,
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(45000)
   });
 }
@@ -103,7 +103,7 @@ async function queryUploadOffset(uploadUrl, accessToken, total) {
       Authorization: "Bearer " + accessToken,
       "Content-Range": "bytes */" + total
     },
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(15000)
   });
 }
@@ -219,7 +219,7 @@ export async function handleYouTubeUpload(request, env) {
           "X-Upload-Content-Type": video.type
         },
         body: JSON.stringify(metadata),
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(20000)
       });
       if (!init.ok) throw new Error("YouTube resumable upload could not start (HTTP " + init.status + ").");

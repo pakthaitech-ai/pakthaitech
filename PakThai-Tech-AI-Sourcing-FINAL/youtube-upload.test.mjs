@@ -120,7 +120,7 @@ test("YouTube upload initializes resumable private session, sends chunks and rec
   try {
     globalThis.fetch = async (input, init = {}) => {
       const url = String(input);
-      calls.push({ url, method: init.method || "GET", headers: init.headers || {}, body: init.body });
+      calls.push({ url, method: init.method || "GET", headers: init.headers || {}, body: init.body, redirect: init.redirect });
       if (url === "https://oauth2.googleapis.com/token") {
         const form = new URLSearchParams(init.body);
         assert.equal(form.get("refresh_token"), "test-refresh-token");
@@ -153,6 +153,7 @@ test("YouTube upload initializes resumable private session, sends chunks and rec
     assert.equal(post.status, "draft");
     assert.equal(post.permalink, "https://www.youtube.com/watch?v=yt-private-123");
     assert.equal(calls.length, 3);
+    assert.ok(calls.filter(c => c.url.includes("googleapis.com/upload/youtube/v3/videos")).every(c => c.redirect === "manual"));
     const session = await DB.prepare("SELECT post_id FROM youtube_upload_sessions WHERE post_id=1").first();
     assert.equal(session, null);
     const usage = await DB.prepare("SELECT uploads_count,quota_units_reserved FROM youtube_upload_usage").first();
