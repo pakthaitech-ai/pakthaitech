@@ -19,6 +19,9 @@ jobs:
   render-and-upload-private:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: PakThai-Tech-AI-Sourcing-FINAL
     steps:
       - name: Check out PakThai source
         uses: actions/checkout@v4
