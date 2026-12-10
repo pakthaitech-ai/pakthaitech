@@ -66,6 +66,7 @@ async function getAccessToken(connection, env) {
   });
   const token = await response.json().catch(() => ({}));
   if (!response.ok || !token.access_token) {
+    console.warn("YouTube Google token refresh rejected:", response.status, String(token.error || "unknown"), String(token.error_subtype || ""));
     throw new Error("Google access-token refresh failed. Reconnect YouTube and try again.");
   }
   return token.access_token;
