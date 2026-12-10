@@ -42,10 +42,11 @@ function validCaption(value, title, max) {
   return caption;
 }
 
-export async function generateSocialCopy(ai, product, fallbackDrafts) {
-  if (!ai || typeof ai.run !== "function") return null;
+export async function generateSocialCopy(ai, product, fallbackDrafts, diagnostics = null) {
+  const fail = reason => { if (diagnostics && typeof diagnostics === "object") diagnostics.reason = reason; return null; };
+  if (!ai || typeof ai.run !== "function") return fail("ai_binding_unavailable");
   const title = clean(product?.title, 180);
-  if (!title) return null;
+  if (!title) return fail("product_title_missing");
   const source = {
     title,
     category: clean(product?.category, 80),
@@ -76,8 +77,10 @@ export async function generateSocialCopy(ai, product, fallbackDrafts) {
       max_tokens: 1300,
       chat_template_kwargs: { enable_thinking: false }
     });
-    const parsed = parseObject(extractText(response));
-    if (!parsed) return null;
+    const rawText = extractText(response);
+    if (!rawText) return fail("empty_model_response");
+    const parsed = parseObject(rawText);
+    if (!parsed) return fail("invalid_json_response");
     const copy = {
       facebook: validCaption(parsed.facebook?.caption, title, 500),
       instagram: validCaption(parsed.instagram?.caption, title, 600),
@@ -90,9 +93,19 @@ export async function generateSocialCopy(ai, product, fallbackDrafts) {
       youtube_description: clean(parsed.youtube?.description, 700),
       youtube_script: clean(parsed.youtube?.video_script, 650)
     };
-    if (!copy.facebook || !copy.instagram || !copy.threads || !copy.x || !copy.google_business || !copy.tiktok ||
-        !copy.tiktok_script || !copy.youtube_title.toLowerCase().includes(title.toLowerCase()) ||
-        !copy.youtube_description.toLowerCase().includes(title.toLowerCase()) || !copy.youtube_script) return null;
+    const captionFields = ["facebook", "instagram", "threads", "x", "google_business", "tiktok"];
+    for (const platform of captionFields) {
+      if (!copy[platform]) {
+        const raw = clean(parsed[platform]?.caption, platform === "instagram" ? 600 : platform === "threads" || platform === "tiktok" ? 350 : platform === "x" ? 240 : 500);
+        if (!raw) return fail("empty_caption_" + platform);
+        if (!raw.toLowerCase().includes(title.toLowerCase())) return fail("missing_product_title_" + platform);
+        return fail("unsupported_claim_" + platform);
+      }
+    }
+    if (!copy.tiktok_script) return fail("missing_tiktok_video_script");
+    if (!copy.youtube_title.toLowerCase().includes(title.toLowerCase())) return fail("missing_youtube_title_product");
+    if (!copy.youtube_description.toLowerCase().includes(title.toLowerCase())) return fail("missing_youtube_description_product");
+    if (!copy.youtube_script) return fail("missing_youtube_video_script");
 
     const drafts = fallbackDrafts.map(draft => {
       const next = { ...draft };
@@ -112,8 +125,10 @@ export async function generateSocialCopy(ai, product, fallbackDrafts) {
       }
       return next;
     });
+    if (diagnostics && typeof diagnostics === "object") diagnostics.reason = "ok";
     return drafts;
-  } catch {
+  } catch (error) {
+    if (diagnostics && typeof diagnostics === "object") diagnostics.reason = /429|rate.?limit|quota|neurons/i.test(String(error?.message || "")) ? "model_rate_or_quota_limit" : /timeout|abort/i.test(String(error?.message || "")) ? "model_timeout" : "model_invocation_failed";
     return null;
   }
 }

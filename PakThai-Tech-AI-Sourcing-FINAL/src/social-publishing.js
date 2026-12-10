@@ -230,12 +230,18 @@ export async function createDailySocialDrafts(db, now = new Date(), ai = null) {
   const statements = [];
   let aiGeneratedProducts = 0;
   let aiFallbackProducts = 0;
+  const aiFallbackReasons = {};
   for (let i = 0; i < eligible.length; i++) {
     const product = eligible[i];
     const fallbackDrafts = buildPlatformDrafts(product);
-    const aiDrafts = ai ? await generateSocialCopy(ai, product, fallbackDrafts) : null;
+    const aiDiagnostics = {};
+    const aiDrafts = ai ? await generateSocialCopy(ai, product, fallbackDrafts, aiDiagnostics) : null;
     if (aiDrafts) aiGeneratedProducts++;
-    else if (ai) aiFallbackProducts++;
+    else if (ai) {
+      aiFallbackProducts++;
+      const reason = String(aiDiagnostics.reason || "unknown").slice(0, 64);
+      aiFallbackReasons[reason] = Number(aiFallbackReasons[reason] || 0) + 1;
+    }
     for (const draft of (aiDrafts || fallbackDrafts)) {
       statements.push(db.prepare(`INSERT OR IGNORE INTO social_posts
         (post_date,product_id,platform,slot_index,content_type,caption,description,media_url,media_status,video_script,post_url,status)
@@ -247,7 +253,7 @@ export async function createDailySocialDrafts(db, now = new Date(), ai = null) {
     ON CONFLICT(id) DO UPDATE SET last_product_id=excluded.last_product_id,updated_at=CURRENT_TIMESTAMP`).bind(nextCursor));
   statements.push(db.prepare("INSERT OR IGNORE INTO social_publishing_runs(run_date,product_id,status,posts_created,note) VALUES(?,?, 'drafts_created',?,?)")
     .bind(date, eligible[0].id, eligible.length * SOCIAL_PLATFORMS.length,
-      `Rotating catalog selection: product IDs ${eligible[0].id} through ${nextCursor}; AI-generated copy for ${aiGeneratedProducts}/${eligible.length} products; deterministic fallback for ${aiFallbackProducts}; unsupported destinations remain drafts.`));
+      `Rotating catalog selection: product IDs ${eligible[0].id} through ${nextCursor}; AI-generated copy for ${aiGeneratedProducts}/${eligible.length} products; deterministic fallback for ${aiFallbackProducts}; AI fallback reasons: ${JSON.stringify(aiFallbackReasons)}; unsupported destinations remain drafts.`));
   await db.batch(statements);
   const total = statements.length;
   return { ok: true, date, products_used: eligible.length, posts_per_platform: eligible.length, platforms: SOCIAL_PLATFORMS.length, posts_created: total - 2, ai_generated_products: aiGeneratedProducts, ai_fallback_products: aiFallbackProducts, status: 'drafts_created', note: `Selected the next ${eligible.length} available catalog products; AI-generated platform copy succeeded for ${aiGeneratedProducts}/${eligible.length}.` };

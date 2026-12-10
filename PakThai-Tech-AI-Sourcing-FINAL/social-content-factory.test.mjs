@@ -35,17 +35,23 @@ test("AI social copy rejects unsupported stock, warranty and discount claims", a
   const payload = validPayload();
   payload.facebook.caption += " In stock now with full warranty and discount.";
   const ai = { async run() { return { response: JSON.stringify(payload) }; } };
-  assert.equal(await generateSocialCopy(ai, product, fallback), null);
+  const diagnostics = {};
+  assert.equal(await generateSocialCopy(ai, product, fallback, diagnostics), null);
+  assert.equal(diagnostics.reason, "unsupported_claim_facebook");
 });
 
 test("AI social copy rejects captions that omit the exact product title", async () => {
   const payload = validPayload();
   payload.x.caption = "Best graphics card deals today.";
   const ai = { async run() { return { response: JSON.stringify(payload) }; } };
-  assert.equal(await generateSocialCopy(ai, product, fallback), null);
+  const diagnostics = {};
+  assert.equal(await generateSocialCopy(ai, product, fallback, diagnostics), null);
+  assert.equal(diagnostics.reason, "missing_product_title_x");
 });
 
 test("AI social copy falls back cleanly when the model is unavailable", async () => {
   const ai = { async run() { throw new Error("AI unavailable"); } };
-  assert.equal(await generateSocialCopy(ai, product, fallback), null);
+  const diagnostics = {};
+  assert.equal(await generateSocialCopy(ai, product, fallback, diagnostics), null);
+  assert.equal(diagnostics.reason, "model_invocation_failed");
 });
