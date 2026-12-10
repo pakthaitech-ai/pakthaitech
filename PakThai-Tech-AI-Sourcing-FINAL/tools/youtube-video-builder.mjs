@@ -68,10 +68,18 @@ async function reportFailure(postId, error) {
 }
 
 async function downloadImage(job, dir) {
-  safeImageHost(job.image_url);
-  const response = await fetch(job.image_url, { redirect: "follow", signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error("Catalog image download failed (HTTP " + response.status + ").");
-  safeImageHost(response.url);
+  let current = safeImageHost(job.image_url);
+  let response;
+  // Follow redirects explicitly so the Node runner never inherits a platform
+  // default redirect policy. Every hop must remain on the approved Shopify CDN.
+  for (let hop = 0; hop <= 5; hop++) {
+    response = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(30000) });
+    if (![301, 302, 303, 307, 308].includes(response.status)) break;
+    const location = response.headers.get("location");
+    if (!location || hop === 5) throw new Error("Catalog image redirect was missing or exceeded the 5-hop safety limit.");
+    current = safeImageHost(new URL(location, current).href);
+  }
+  if (!response || !response.ok) throw new Error("Catalog image download failed (HTTP " + (response?.status || 0) + ").");
   const type = String(response.headers.get("content-type") || "").toLowerCase();
   if (!type.startsWith("image/")) throw new Error("Catalog image URL did not return an image.");
   const declared = Number(response.headers.get("content-length") || 0);
@@ -83,7 +91,6 @@ async function downloadImage(job, dir) {
   await writeFile(file, bytes);
   return file;
 }
-
 async function buildVideo(job, dir) {
   const image = await downloadImage(job, dir);
   const titleFile = path.join(dir, "title.txt");
