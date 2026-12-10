@@ -172,10 +172,10 @@ export async function handleYouTubeUpload(request, env) {
       // then stopped before its encrypted resumable URL was saved. No video bytes
       // can have been transferred: the session row is written before the first PUT.
       // Recover only this explicit failed state, atomically, and reuse its quota slot.
-      if (!String(post.platform_post_id).startsWith("uploading:") || post.media_status !== "upload_failed_needs_review") {
+      if (!String(post.platform_post_id).startsWith("uploading:") || !["upload_failed_needs_review","building_video"].includes(post.media_status)) {
         return json({ ok: false, error: "An upload was started but its resumable session is unavailable. Check YouTube Studio before retrying." }, 409);
       }
-      const recovered = await env.DB.prepare("UPDATE social_posts SET media_status='uploading_to_youtube',error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform='youtube' AND status='draft' AND platform_post_id=? AND media_status='upload_failed_needs_review'")
+      const recovered = await env.DB.prepare("UPDATE social_posts SET media_status='uploading_to_youtube',error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform='youtube' AND status='draft' AND platform_post_id=? AND media_status IN ('upload_failed_needs_review','building_video')")
         .bind(postId, post.platform_post_id).run();
       if (!recovered.meta?.changes) return json({ ok: false, error: "This unfinished YouTube upload is already being recovered. Wait and refresh." }, 409);
       claimId = post.platform_post_id;

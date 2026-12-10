@@ -165,7 +165,7 @@ test("YouTube upload recovers an orphaned failed claim without reserving a secon
   const { env, sqlite, cookie, DB } = await setup();
   const originalFetch = globalThis.fetch;
   try {
-    await DB.prepare("UPDATE social_posts SET platform_post_id='uploading:orphaned-claim',media_status='upload_failed_needs_review' WHERE id=1").run();
+    await DB.prepare("UPDATE social_posts SET platform_post_id='uploading:orphaned-claim',media_status='building_video' WHERE id=1").run();
     await DB.prepare("CREATE TABLE youtube_upload_usage(upload_date TEXT PRIMARY KEY,uploads_count INTEGER NOT NULL DEFAULT 0,quota_units_reserved INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
     await DB.prepare("INSERT INTO youtube_upload_usage(upload_date,uploads_count,quota_units_reserved) VALUES('2026-12-10',1,1)").run();
     let initCalls = 0;
