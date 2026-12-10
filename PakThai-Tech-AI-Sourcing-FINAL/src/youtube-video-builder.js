@@ -34,33 +34,46 @@ async function githubSigningKey(kid) {
 }
 
 async function verifyGitHubActionsOidcToken(token) {
+  const reject = reason => {
+    console.warn("YouTube builder OIDC rejected:", reason);
+    return false;
+  };
   try {
     const parts = String(token || "").split(".");
-    if (parts.length !== 3) return false;
+    if (parts.length !== 3) return reject("malformed_token");
     const header = decodeJwtJson(parts[0]);
     const claims = decodeJwtJson(parts[1]);
-    if (header?.alg !== "RS256" || !header.kid || !claims) return false;
+    if (header?.alg !== "RS256" || !header.kid || !claims) return reject("invalid_header_or_claims");
     const now = Math.floor(Date.now() / 1000);
-    if (claims.iss !== "https://token.actions.githubusercontent.com" ||
-        claims.aud !== "pakthai-youtube-video-builder" ||
-        claims.sub !== "repo:pakthaitech-ai/pakthaitech:ref:refs/heads/main" ||
-        claims.repository !== "pakthaitech-ai/pakthaitech" ||
-        claims.ref !== "refs/heads/main" ||
-        claims.workflow_ref !== "pakthaitech-ai/pakthaitech/.github/workflows/youtube-video-builder.yml@refs/heads/main" ||
-        !["schedule", "workflow_dispatch"].includes(claims.event_name) ||
-        !Number.isFinite(Number(claims.exp)) || Number(claims.exp) <= now ||
+    const expected = {
+      iss: "https://token.actions.githubusercontent.com",
+      aud: "pakthai-youtube-video-builder",
+      sub: "repo:pakthaitech-ai/pakthaitech:ref:refs/heads/main",
+      repository: "pakthaitech-ai/pakthaitech",
+      ref: "refs/heads/main",
+      workflow_ref: "pakthaitech-ai/pakthaitech/.github/workflows/youtube-video-builder.yml@refs/heads/main"
+    };
+    const mismatches = Object.keys(expected).filter(key => claims[key] !== expected[key]);
+    if (mismatches.length) return reject("claim_mismatch:" + mismatches.join(","));
+    if (!["schedule", "workflow_dispatch"].includes(claims.event_name)) return reject("event_name_mismatch");
+    if (!Number.isFinite(Number(claims.exp)) || Number(claims.exp) <= now ||
         (claims.nbf && Number(claims.nbf) > now + 30) ||
-        !Number.isFinite(Number(claims.iat)) || Number(claims.iat) > now + 30 || now - Number(claims.iat) > 600) return false;
-    const jwk = await githubSigningKey(header.kid);
-    if (!jwk) return false;
+        !Number.isFinite(Number(claims.iat)) || Number(claims.iat) > now + 30 || now - Number(claims.iat) > 600) return reject("token_time_invalid");
+    let jwk;
+    try { jwk = await githubSigningKey(header.kid); }
+    catch { return reject("github_jwks_unavailable"); }
+    if (!jwk) return reject("github_signing_key_not_found");
     const key = await crypto.subtle.importKey("jwk", jwk, {
       name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"
     }, false, ["verify"]);
-    return await crypto.subtle.verify(
+    const valid = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5", key, decodeBase64Url(parts[2]),
       new TextEncoder().encode(parts[0] + "." + parts[1])
     );
-  } catch { return false; }
+    return valid ? true : reject("signature_invalid");
+  } catch {
+    return reject("verification_exception");
+  }
 }
 
 export async function isYouTubeVideoBuilderAuthorized(request, env) {
