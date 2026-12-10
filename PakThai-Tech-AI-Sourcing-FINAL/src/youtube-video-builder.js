@@ -114,7 +114,11 @@ async function ensureBuilderTables(db) {
 
 function safeImageUrl(value) {
   try {
-    const url = new URL(String(value || ""));
+    const raw = String(value || "").trim();
+    // Shopify catalog feeds commonly store CDN URLs as protocol-relative paths.
+    // Normalize only that exact form to HTTPS; keep the strict host/path allowlist.
+    const normalized = raw.startsWith("//") ? "https:" + raw : raw;
+    const url = new URL(normalized);
     if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "cdn.shopify.com" || url.username || url.password || !url.pathname.startsWith("/s/files/")) return "";
     return url.href;
   } catch { return ""; }

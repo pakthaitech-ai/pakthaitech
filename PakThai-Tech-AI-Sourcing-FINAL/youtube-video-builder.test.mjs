@@ -96,6 +96,17 @@ test("video builder creates today's five catalog drafts and claims each job once
   } finally { sqlite.close(); }
 });
 
+test("video builder safely normalizes protocol-relative Shopify CDN catalog images to HTTPS", async () => {
+  const { sqlite, env } = await setup();
+  try {
+    await env.DB.prepare("UPDATE products SET image_url='//cdn.shopify.com/s/files/1/0647/5196/0117/files/product-1.jpg' WHERE id=1").run();
+    const result = await (await handleYouTubeVideoBuilder(request(), env)).json();
+    assert.equal(result.claimed, 5);
+    const first = result.jobs.find(job => job.post_id);
+    assert.ok(result.jobs.every(job => job.image_url.startsWith("https://cdn.shopify.com/s/files/")));
+    assert.equal(first.image_url, "https://cdn.shopify.com/s/files/1/0647/5196/0117/files/product-1.jpg");
+  } finally { sqlite.close(); }
+});
 test("video builder rejects non-HTTPS or missing catalog imagery instead of fabricating a product visual", async () => {
   const { sqlite, env, DB } = await setup({ image: false });
   try {
