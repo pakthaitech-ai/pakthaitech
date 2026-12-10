@@ -43,5 +43,11 @@
       "database_name": "pakthai-sourcing-db",
       "database_id": "a2d77cc7-c50e-40c5-91da-a129865fffa1"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "pakthai_social_media_assets",
+      "bucket_name": "pakthai-social-media-assets"
+    }
   ]
 }
