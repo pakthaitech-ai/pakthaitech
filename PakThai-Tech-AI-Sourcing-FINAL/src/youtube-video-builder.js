@@ -65,7 +65,7 @@ async function verifyGitHubActionsOidcToken(token) {
       ? `repo:pakthaitech-ai@${ownerId}/pakthaitech@${repositoryId}:ref:refs/heads/main`
       : "";
     if (claims.sub !== legacySubject && claims.sub !== immutableSubject) return reject("claim_mismatch:sub");
-    if (!["schedule", "workflow_dispatch"].includes(claims.event_name)) return reject("event_name_mismatch");
+    if (!["schedule", "workflow_dispatch", "push"].includes(claims.event_name)) return reject("event_name_mismatch");
     if (!Number.isFinite(Number(claims.exp)) || Number(claims.exp) <= now ||
         (claims.nbf && Number(claims.nbf) > now + 30) ||
         !Number.isFinite(Number(claims.iat)) || Number(claims.iat) > now + 30 || now - Number(claims.iat) > 600) return reject("token_time_invalid");

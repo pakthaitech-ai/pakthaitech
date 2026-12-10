@@ -239,6 +239,26 @@ test("GitHub Actions OIDC accepts the immutable repository-ID subject for the pi
     sqlite.close();
   }
 });
+test("GitHub Actions OIDC accepts a pinned main-branch push event", async () => {
+  const { sqlite, env } = await setup();
+  const originalFetch = globalThis.fetch;
+  env.YOUTUBE_VIDEO_BUILDER_TOKEN = "";
+  env.YOUTUBE_VIDEO_BUILDER_ENABLED = "true";
+  try {
+    globalThis.fetch = async (input, init = {}) => {
+      if (String(input) === OIDC_JWKS_URL) return Response.json({ keys: [oidcPublicJwk] });
+      return originalFetch(input, init);
+    };
+    const token = await signedOidcToken({ event_name: "push" });
+    const response = await handleYouTubeVideoBuilder(request("/api/youtube/video-builder/claim", token), env);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).claimed, 5);
+  } finally {
+    globalThis.fetch = originalFetch;
+    sqlite.close();
+  }
+});
+
 test("GitHub Actions OIDC rejects a different repository even with a valid signature", async () => {
   const { sqlite, env } = await setup();
   const originalFetch = globalThis.fetch;
