@@ -30,7 +30,11 @@ foreach ($item in @(@{Name='Store website';Url=$store},@{Name='Worker homepage';
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $cfg = Join-Path $root 'wrangler.jsonc'
 $src = Join-Path $root 'src\worker.js'
-if ((Get-Content $cfg -Raw) -match '"0 \* \* \* \*"' -and (Get-Content $cfg -Raw) -match '"0 2 \* \* \*"') { Add-Result 'Cron configuration' 'PASS' 'Hourly workflow + daily 02:00 UTC catalog sync configured' } else { Add-Result 'Cron configuration' 'FAIL' 'Review wrangler.jsonc cron entries' }
+$cronConfig = Get-Content $cfg -Raw | ConvertFrom-Json
+$crons = @($cronConfig.triggers.crons)
+$requiredCrons = @('0 2 * * *','0 4 * * *','*/10 * * * *')
+$missingCrons = @($requiredCrons | Where-Object { $_ -notin $crons })
+if ($missingCrons.Count -eq 0) { Add-Result 'Cron configuration' 'PASS' ('Daily 02:00/04:00 UTC and ten-minute retry configured; total=' + $crons.Count) } else { Add-Result 'Cron configuration' 'FAIL' ('Missing: ' + ($missingCrons -join ', ')) }
 $workerText = Get-Content $src -Raw
 if ($workerText -match 'prepared_only' -and $workerText -match 'sendResult\.sent') { Add-Result 'Messaging honesty guard' 'PASS' 'Code distinguishes actual send from prepared_only' } else { Add-Result 'Messaging honesty guard' 'CHECK' 'Review send status logic' }
 $results | Format-Table -AutoSize -Wrap
