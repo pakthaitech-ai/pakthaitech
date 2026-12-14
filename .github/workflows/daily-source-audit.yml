@@ -96,7 +96,7 @@ jobs:
 
       - name: Deploy validated Worker from GitHub (only when scoped token exists)
         id: deploy_worker
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         shell: bash
