@@ -76,6 +76,7 @@ jobs:
             ['Privacy policy', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/privacy-policy', 200],
             ['Terms of use', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/terms-of-use', 200],
             ['Client SaaS page', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/saas', 200],
+            ['Client SaaS plans', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/saas/plans', 200],
             ['Owner social endpoint remains protected', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/social-publishing/status', 401],
             ['Owner outreach endpoint remains protected', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/outreach/status', 401]
           ];
@@ -94,6 +95,7 @@ jobs:
           NODE
 
       - name: Deploy validated Worker from GitHub (only when deployment secrets exist)
+        id: deploy_worker
         if: github.event_name == 'push'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -102,7 +104,31 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${CLOUDFLARE_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
-            echo "::warning::Cloudflare deploy skipped. Add repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to enable PC-independent deploys. Tests and live checks passed."
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Cloudflare Worker deployment"
+              echo "Skipped: repository secrets CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID are not configured."
+              echo "All source tests, security checks, dry-run and live route checks passed."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Cloudflare deploy skipped because repository deployment secrets are missing."
             exit 0
           fi
-          npx wrangler deploy
+          npx wrangler deploy | tee "$RUNNER_TEMP/pakthai-wrangler-deploy.log"
+          version="$(grep -Eo 'Current Version ID: [0-9a-f-]+' "$RUNNER_TEMP/pakthai-wrangler-deploy.log" | tail -n 1 | sed 's/Current Version ID: //')"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Cloudflare Worker deployment"
+            echo "Deployed successfully from GitHub-hosted Ubuntu."
+            echo "Worker version: $version"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify Worker after GitHub deployment
+        if: steps.deploy_worker.outputs.deployed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for url in             "https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/health"             "https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/catalog"; do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$url")"
+            echo "$code $url"
+            test "$code" = "200"
+          done
