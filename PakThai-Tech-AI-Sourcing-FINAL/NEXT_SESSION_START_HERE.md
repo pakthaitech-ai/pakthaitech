@@ -11,7 +11,7 @@ Updated: 2026-12-14 22:29 PKT
 
 ## Current release
 - Worker: `cb5bb091-58d2-4167-8644-7a1f4a83c468`.
-- Git main commit: f789ca293b520f0ead443d59f98a7722e9fb931a (pushed); code release commit 76c1781.
+- Git main history: code release 76c1781; cloud deploy workflow commits f49a196, 410c517 and f789ca2; handoff/docs commit 8b065a1.
 - Tests 277/277 PASS; npm audit 0 vulnerabilities; Wrangler dry-run PASS; bundle 903.14 KiB / 204.29 KiB gzip.
 - Health, catalog, SaaS, plans, privacy and terms HTTP 200. Owner-only social/outreach routes return 401 without Owner login.
 - No D1 production writes, Pages deployment or paid spend during release.

@@ -497,7 +497,7 @@ Meta phone status is CONNECTED/GREEN but code verification remains NOT_VERIFIED;
 - PakThai's designated office remains the separate Rex City Plaza location specified by Owner: Building No. 1, 1st Floor, Office No. 4, Faisalabad, Pakistan. SakoonSay public listing is for Haram City Plaza shops 2–4 and is not evidence of PakThai Office No. 4's precise address, occupancy, signage, staffing or GBP eligibility. Do not substitute it on PakThai's website, invoices, GBP, maps, or legal details.
 - Keep website navigation and support PakThai-first. Any SakoonSay link/reference should be clearly labelled as a separate local partner, optional and secondary. Do not expose partner contact details to customers unless needed for a specifically arranged visit/fulfilment and authorized.
 
-## 2026-12-10 � Autonomous engine live verification and security maintenance
+## 2026-12-10 � Autonomous engine live verification and security maintenance
 - Read-only production D1 verification: daily social run 2026-12-10 exists with 35 drafts created (5 each for Facebook, Instagram, Threads, TikTok, YouTube, X and Google Business). Current state: Facebook 1 published + 4 drafts; Instagram 1 published + 4 drafts; Threads 1 published + 4 drafts; TikTok 5 drafts (needs_video_asset); YouTube 5 drafts (needs_video_asset); X 5 drafts; Google Business 5 drafts. No D1 rows were changed by this audit.
 - Verified provider receipts/permalinks for today's first organic slot: Facebook post ID 122139603303475045, permalink https://www.facebook.com/1332312656636628_122139603327475045; Instagram media ID 17941408503408188, permalink https://www.instagram.com/p/DgwqB4HjhQY/; Threads post ID 18036730334863492, permalink https://www.threads.com/@pakthai.tech/post/DgwqBjulu3Q.
 - Latest social run note: Workers AI generated platform copy for 1 of 5 selected products; deterministic catalog-grounded fallback was used for the other 4. This is a verified fallback, not full AI generation. Investigate model invocation/free allocation and capture bounded diagnostics before changing model strategy.
@@ -539,7 +539,7 @@ Meta phone status is CONNECTED/GREEN but code verification remains NOT_VERIFIED;
 - Until this one secret is added, Cloudflare Cron operations and GitHub read-only tests continue, but PC-independent code deployment is not fully enabled.
 
 ## Latest cloud audit run — 2026-12-14
-- Latest main commit f789ca293b520f0ead443d59f98a7722e9fb931a.
+- Cloud-deploy workflow hardening commit f789ca293b520f0ead443d59f98a7722e9fb931a; handoff/docs commit 8b065a126fbf5fcaa549c860059e1fbe4654f652.
 - GitHub daily audit run 49349969069 SUCCESS on ubuntu-24.04: full tests, npm audit, source syntax, Wrangler dry-run and public production checks passed.
 - The conditional GitHub deploy step completed SUCCESS but post-deploy verification was SKIPPED. The scoped CLOUDFLARE_API_TOKEN secret is not configured; no GitHub-originated Worker deploy was confirmed.
 - The Worker remains deployed manually as cb5bb091-58d2-4167-8644-7a1f4a83c468. GitHub cloud tests and Cloudflare runtime continue while the PC is off; code deployment from GitHub needs the one scoped token secret.

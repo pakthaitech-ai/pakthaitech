@@ -123,7 +123,7 @@ Paid ads, boosts and paid placements remain OFF. This authorization does not per
 - Until this one secret is added, Cloudflare Cron operations and GitHub read-only tests continue, but PC-independent code deployment is not fully enabled.
 
 ## Latest cloud audit run — 2026-12-14
-- Latest main commit f789ca293b520f0ead443d59f98a7722e9fb931a.
+- Cloud-deploy workflow hardening commit f789ca293b520f0ead443d59f98a7722e9fb931a; handoff/docs commit 8b065a126fbf5fcaa549c860059e1fbe4654f652.
 - GitHub daily audit run 49349969069 SUCCESS on ubuntu-24.04: full tests, npm audit, source syntax, Wrangler dry-run and public production checks passed.
 - The conditional GitHub deploy step completed SUCCESS but post-deploy verification was SKIPPED. The scoped CLOUDFLARE_API_TOKEN secret is not configured; no GitHub-originated Worker deploy was confirmed.
 - The Worker remains deployed manually as cb5bb091-58d2-4167-8644-7a1f4a83c468. GitHub cloud tests and Cloudflare runtime continue while the PC is off; code deployment from GitHub needs the one scoped token secret.
