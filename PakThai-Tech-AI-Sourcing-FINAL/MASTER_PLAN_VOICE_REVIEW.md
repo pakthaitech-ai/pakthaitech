@@ -507,3 +507,40 @@ Meta phone status is CONNECTED/GREEN but code verification remains NOT_VERIFIED;
 - Daily Source Audit's inspected failure was the full development dependency audit: 3 high advisories in old Wrangler/Miniflare/ws dependency tree. Production dependency audit already reported 0 vulnerabilities. Updated pinned dev dependency from Wrangler 4.163.0 to 4.172.1; npm audit now reports 0 vulnerabilities; npm test PASS 257/257 including inline dashboard validation; Wrangler 4.172.1 deploy --dry-run PASS (885.77 KiB / 199.49 KiB gzip). Backup: _MASTER_CONTROL/snapshot/pre-wrangler-security-update-20261210-132240/.
 - No Worker deploy was needed for this tooling-only dependency update; Worker runtime/source and D1 were not changed. No customer/supplier messages, quote, order, payment, paid advertising, WhatsApp automation, provider approval submission, TikTok upload or public YouTube upload was initiated.
 - Provider gates remain: TikTok Production review/account + video asset; YouTube private builder first successful run/video; X write API; Google Business API approval and a genuinely operating/eligible PakThai office profile; WhatsApp sender verification. Keep paid ads/boosts OFF and Owner approval for commercial commitments.
+
+## 2026-12-14 22:29 PKT — Owner standing organic publishing permission and Free-first autonomy
+- Owner granted standing permission for up to five organic public posts/day each on Facebook, Instagram and Threads only. Paid ads/boosts remain OFF; TikTok, YouTube public, X and Google Business remain excluded.
+- Worker deployed cb5bb091-58d2-4167-8644-7a1f4a83c468. Daily draft cycle prepares 35 drafts across seven destinations; public slots are 12:50, 14:50, 16:50, 18:50 and 20:50 PKT. Retry cooldown 60 minutes, max two attempts/slot. First new batch after midnight Dec 15; no catch-up batch forced on Dec 14.
+- Worker schedule keeps three Cron triggers; prospect discovery runs four times/day, seller AI screening once/day for up to two prospects, buyer AI screening once/day for up to one prospect, Phase 2 D1 matching hourly. Social AI remains five product runs/day.
+- Cold prospect email is now fail-closed by OUTREACH_AUTOSEND_ENABLED=false. EMAIL_AUTO_REPLY_ENABLED=false and WHATSAPP_AUTOMATION_ENABLED=false remain.
+- Tests 277/277 PASS; npm audit 0 vulnerabilities; Wrangler dry-run PASS; bundle 903.14 KiB / 204.29 KiB gzip. Post-deploy health/catalog/SaaS/terms/privacy routes 200; Owner-only social/outreach routes 401 as expected.
+- Git commit 76c178140f0530d72db4c7894280bb31882c793f pushed to origin/main. GitHub cloud workflow run-engine ID 49348226378; daily-source-audit ID 49348226337. Cloud daily audit now uses ubuntu-24.04; its conditional Worker deployment requires repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+- ChatGPT cloud automation “PakThai Daily Ops & Free Audit” enabled daily at approximately 08:00 Asia/Karachi; read-only. Instagram-only social automation remains paused to avoid duplicate posting.
+- TikTok Production remains Draft; prior submission recalled Dec 9; review comments not accessed. Official TikTok Content Sharing Guidelines reject internal team-only uploader utilities; complete public creator SaaS before resubmission. See docs/tiktok-review-submission.md.
+- Client SaaS remains not launch-ready: signup=false, billing=false, users/tenants/connections/posts zero. Store inquiry_submit remains unverified.
+- Actual Cloudflare request/AI-neuron/R2 usage counters and billing plan were not visible through Wrangler. Do not claim zero billing or exact remaining quota. No paid service/upgrade activated.
+- Latest full handoff: FINALs/PAKTHAI_AUTOPUBLISH_AUTONOMY_HANDOFF_2026-12-14.md. Next-session file refreshed.
+- Git working tree retains uncommitted documentation changes and pre-existing temporary files; no reset, clean or deletion performed.
+
+## GitHub-hosted cloud verification — 2026-12-14 22:33:06 +05:00
+- run-engine.yml push run 49348226378 completed SUCCESS for commit 76c178140f0530d72db4c7894280bb31882c793f. Full tests, Store syntax and live production route checks passed on GitHub-hosted Ubuntu.
+- daily-source-audit.yml push run 49348226337 completed SUCCESS for the same commit. Full test suite, npm audit, source syntax, Wrangler dry-run and public production route checks all passed on GitHub-hosted Ubuntu.
+- The daily audit's conditional Worker deploy step also completed SUCCESS. Its public run summary does not reveal whether the step deployed or took the missing-secrets skip path; repository secret presence and a GitHub-originated Worker version change are not independently verified. The current manual Worker deployment remains verified.
+- GitHub cloud checks and Cloudflare Cron continue without the Owner PC. PC-independent code deployment is conditional on CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID being configured as repository secrets.
+
+## PC-independent deployment token status — 2026-12-14 22:37:58 +05:00
+- Latest main commit: f789ca293b520f0ead443d59f98a7722e9fb931a. Code release remains commit 76c1781; later commits only hardened the GitHub deployment workflow and added the account ID to Wrangler config.
+- GitHub daily audit run 49349850141 completed SUCCESS: full tests, npm audit, syntax, Wrangler dry-run and live route checks passed on ubuntu-24.04.
+- The deploy step completed SUCCESS but the post-deploy verification step was SKIPPED. The workflow sets that output only when the scoped token is present and a deployment succeeds. This indicates the CLOUDFLARE_API_TOKEN secret is missing/empty; GitHub can monitor and test while the PC is off, but it cannot yet deploy new Worker code.
+- Wrangler config now contains the non-secret account_id 2882afa3d63c09cd2602c1592ca00bde. Only one GitHub repository secret is required: CLOUDFLARE_API_TOKEN.
+- Do NOT upload the existing Wrangler OAuth token. Wrangler whoami showed it has broad account permissions, including Workers, D1, AI, email-sending and other write scopes.
+- Create a new account-owned Cloudflare API token scoped to the individual existing Worker pakthai-ai-sourcing with Workers role Editor only. Cloudflare's current permissions documentation says wrangler deploy of an existing Worker needs Editor scoped to that Worker; bindings do not require separate resource permissions.
+- Add that token to GitHub repository Settings → Secrets and variables → Actions → New repository secret, name CLOUDFLARE_API_TOKEN. Then run Actions → PakThai Daily Source Audit → Run workflow. The workflow supports workflow_dispatch and will deploy/verify from GitHub-hosted Ubuntu without the Owner PC.
+- Until this one secret is added, Cloudflare Cron operations and GitHub read-only tests continue, but PC-independent code deployment is not fully enabled.
+
+## Latest cloud audit run — 2026-12-14
+- Latest main commit f789ca293b520f0ead443d59f98a7722e9fb931a.
+- GitHub daily audit run 49349969069 SUCCESS on ubuntu-24.04: full tests, npm audit, source syntax, Wrangler dry-run and public production checks passed.
+- The conditional GitHub deploy step completed SUCCESS but post-deploy verification was SKIPPED. The scoped CLOUDFLARE_API_TOKEN secret is not configured; no GitHub-originated Worker deploy was confirmed.
+- The Worker remains deployed manually as cb5bb091-58d2-4167-8644-7a1f4a83c468. GitHub cloud tests and Cloudflare runtime continue while the PC is off; code deployment from GitHub needs the one scoped token secret.
+- Account ID is already stored in wrangler.jsonc. Create an account-owned API token scoped to the existing Worker pakthai-ai-sourcing with Workers Editor only, add it as GitHub secret CLOUDFLARE_API_TOKEN, then run workflow_dispatch.
