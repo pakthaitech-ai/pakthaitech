@@ -1,6 +1,7 @@
 {
     "$schema":  "https://json.schemastore.org/wrangler.json",
     "name":  "pakthai-ai-sourcing",
+    "account_id":  "2882afa3d63c09cd2602c1592ca00bde",
     "main":  "src/worker.js",
     "compatibility_date":  "2026-09-25",
     "vars":  {
