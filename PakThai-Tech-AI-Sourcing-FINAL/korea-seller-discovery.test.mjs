@@ -47,7 +47,7 @@ test("Korea seller discovery filters by radius, respects country toggle and save
 test("scheduled prospect outreach records failures safely and never reports a send", async () => {
   let statusWrite = null;
   const db = { prepare(sql) { return { bind(...params) { return { async run() { statusWrite={sql,params}; return {}; } }; } }; } };
-  const result = await runScheduledOutreach({DB:db});
+  const result = await runScheduledOutreach({OUTREACH_AUTOSEND_ENABLED:"true",DB:db});
   assert.equal(result.sent,0);
   assert.equal(result.prepared,0);
   assert.equal(result.ok,false);

@@ -1,5 +1,5 @@
 import { getSession } from "./auth-session.js";
-import { encryptMetaToken } from "./meta-oauth.js";
+import { encryptMetaToken, decryptMetaToken } from "./meta-oauth.js";
 import { handleYouTubeUpload } from "./youtube-upload.js";
 import { handleYouTubeVideoBuilder } from "./youtube-video-builder.js";
 
@@ -7,7 +7,8 @@ const BASE = "https://pakthai-ai-sourcing.pakthaitech.workers.dev";
 const REDIRECT_URI = BASE + "/oauth/youtube/callback";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+const YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+const YOUTUBE_EDIT_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
 const enc = new TextEncoder();
 
 function b64url(bytes) {
@@ -57,10 +58,68 @@ async function consumeState(db, state) {
   return consumed.meta?.changes ? row : null;
 }
 
+
+
+async function publishApprovedYouTubeBatch(request, env) {
+  const session = await getSession(request, env);
+  if (!ownerOnly(session)) return Response.json({ok:false,error:"Owner login required."},{status:403,headers:{"cache-control":"no-store"}});
+  if (request.headers.get("Origin") !== BASE) return Response.json({ok:false,error:"Same-origin request required."},{status:403,headers:{"cache-control":"no-store"}});
+  if (request.method !== "POST") return Response.json({ok:false,error:"POST required."},{status:405,headers:{"cache-control":"no-store"}});
+  const body = await request.json().catch(()=>null);
+  const approvedIds = [644,651,658,665,672];
+  if (!body || body.confirm !== "PUBLISH_APPROVED_PAKTHAI_FIVE" || JSON.stringify(body.post_ids) !== JSON.stringify(approvedIds)) {
+    return Response.json({ok:false,error:"Exact Owner confirmation and approved five post IDs are required."},{status:400,headers:{"cache-control":"no-store"}});
+  }
+  if (!env.DB || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.META_TOKEN_ENCRYPTION_KEY) {
+    return Response.json({ok:false,error:"YouTube connection configuration is incomplete."},{status:503,headers:{"cache-control":"no-store"}});
+  }
+  const rows = await env.DB.prepare("SELECT id,platform,status,platform_post_id,permalink,media_status FROM social_posts WHERE id IN (644,651,658,665,672) AND platform='youtube' ORDER BY id").all();
+  const posts = rows.results || [];
+  if (posts.length !== 5 || posts.some(p => p.status !== "draft" || p.media_status !== "uploaded_private" || !p.platform_post_id || !p.permalink)) {
+    return Response.json({ok:false,error:"Safety check failed: all five must be existing uploaded_private YouTube drafts with real IDs and permalinks.",posts},{status:409,headers:{"cache-control":"no-store"}});
+  }
+  const connection = await env.DB.prepare("SELECT * FROM youtube_social_connections WHERE id=1 AND connection_status='connected'").first();
+  if (!connection || (!String(connection.granted_scopes||"").split(/\s+/).includes(YOUTUBE_UPLOAD_SCOPE) || !String(connection.granted_scopes||"").split(/\s+/).includes(YOUTUBE_EDIT_SCOPE))) {
+    return Response.json({ok:false,error:"YouTube needs both youtube.upload and youtube.force-ssl permissions. Reconnect Google from the dashboard."},{status:403,headers:{"cache-control":"no-store"}});
+  }
+  let refreshToken;
+  try {
+    refreshToken = await decryptMetaToken({ciphertext:connection.refresh_token_ciphertext,iv:connection.refresh_token_iv},env);
+  } catch (_) {
+    return Response.json({ok:false,error:"Stored YouTube refresh token could not be decrypted."},{status:503,headers:{"cache-control":"no-store"}});
+  }
+  const tokenResponse = await fetch(TOKEN_URL,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","cache-control":"no-cache"},body:new URLSearchParams({client_id:String(env.GOOGLE_CLIENT_ID),client_secret:String(env.GOOGLE_CLIENT_SECRET),refresh_token:refreshToken,grant_type:"refresh_token"}).toString(),signal:AbortSignal.timeout(15000)});
+  const token = await tokenResponse.json().catch(()=>({}));
+  if (!tokenResponse.ok || !token.access_token) {
+    if (token.error === "invalid_grant") await env.DB.prepare("UPDATE youtube_social_connections SET connection_status='reauthorization_required',updated_at=CURRENT_TIMESTAMP WHERE id=1").run();
+    return Response.json({ok:false,error:"Google token refresh failed: "+String(token.error||tokenResponse.status)},{status:502,headers:{"cache-control":"no-store"}});
+  }
+  const results = [];
+  for (const post of posts) {
+    const videoId = String(post.platform_post_id);
+    try {
+      const update = await fetch("https://www.googleapis.com/youtube/v3/videos?part=status",{method:"PUT",headers:{Authorization:"Bearer "+token.access_token,"Content-Type":"application/json"},body:JSON.stringify({id:videoId,status:{privacyStatus:"public",selfDeclaredMadeForKids:false}}),signal:AbortSignal.timeout(20000)});
+      const updateData = await update.json().catch(()=>({}));
+      if (!update.ok) throw new Error("videos.update HTTP "+update.status+": "+String(updateData.error?.message||"Google rejected update"));
+      const verify = await fetch("https://www.googleapis.com/youtube/v3/videos?part=status&id="+encodeURIComponent(videoId),{headers:{Authorization:"Bearer "+token.access_token},signal:AbortSignal.timeout(15000)});
+      const verifyData = await verify.json().catch(()=>({}));
+      const verified = verify.ok && verifyData.items?.[0]?.status?.privacyStatus === "public";
+      if (!verified) throw new Error("YouTube did not verify privacyStatus=public");
+      await env.DB.prepare("UPDATE social_posts SET status='published',media_status='published',error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND platform='youtube' AND platform_post_id=? AND media_status='uploaded_private'").bind(post.id,videoId).run();
+      await env.DB.prepare("UPDATE youtube_video_builder_jobs SET status='published',lease_until=0,retry_after=0,last_error=NULL,updated_at=CURRENT_TIMESTAMP WHERE post_id=?").bind(post.id).run();
+      results.push({post_id:post.id,video_id:videoId,privacy_status:"public",verified:true,permalink:post.permalink});
+    } catch (error) {
+      results.push({post_id:post.id,video_id:videoId,verified:false,error:String(error?.message||error).slice(0,220),permalink:post.permalink});
+    }
+  }
+  return Response.json({ok:results.every(x=>x.verified),results,published:results.filter(x=>x.verified).length,total:5},{headers:{"cache-control":"no-store","Pragma":"no-cache"}});
+}
+
 export async function handleYouTubeOAuth(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === "/api/youtube/upload-private") return handleYouTubeUpload(request, env);
+  if (path === "/api/youtube/publish-approved-public") return publishApprovedYouTubeBatch(request, env);
   const videoBuilderResponse = await handleYouTubeVideoBuilder(request, env);
   if (videoBuilderResponse) return videoBuilderResponse;
   if (!["/oauth/youtube/start", "/oauth/youtube/callback", "/api/youtube/status"].includes(path)) return null;
@@ -81,7 +140,8 @@ export async function handleYouTubeOAuth(request, env) {
       granted_scopes:row?.granted_scopes || "",
       access_token_expires_at:row?.access_token_expires_at || null,
       updated_at:row?.updated_at || null,
-      upload_scope_granted:String(row?.granted_scopes || "").split(/\s+/).includes(YOUTUBE_SCOPE),
+      upload_scope_granted:String(row?.granted_scopes || "").split(/\s+/).includes(YOUTUBE_UPLOAD_SCOPE),
+      edit_scope_granted:String(row?.granted_scopes || "").split(/\s+/).includes(YOUTUBE_EDIT_SCOPE),
       publishing_enabled:false,
       note:"Google OAuth connection only. Video upload is not enabled by this connection check and no video has been uploaded or published."
     },{headers:{"cache-control":"no-store","Pragma":"no-cache"}});
@@ -105,7 +165,7 @@ export async function handleYouTubeOAuth(request, env) {
       client_id:String(env.GOOGLE_CLIENT_ID),
       redirect_uri:REDIRECT_URI,
       response_type:"code",
-      scope:YOUTUBE_SCOPE,
+      scope:YOUTUBE_UPLOAD_SCOPE+" "+YOUTUBE_EDIT_SCOPE,
       access_type:"offline",
       prompt:"consent",
       state
@@ -143,7 +203,7 @@ export async function handleYouTubeOAuth(request, env) {
       const token = await tokenResponse.json().catch(()=>({}));
       if (!tokenResponse.ok || !token.access_token) throw new Error("Google authorization-code exchange failed (HTTP "+tokenResponse.status+").");
       const scopes = String(token.scope || "").split(/\s+/).filter(Boolean);
-      if (!scopes.includes(YOUTUBE_SCOPE)) throw new Error("Google did not grant the required youtube.upload scope. No connection was saved.");
+      if (!scopes.includes(YOUTUBE_UPLOAD_SCOPE) || !scopes.includes(YOUTUBE_EDIT_SCOPE)) throw new Error("Google must grant youtube.upload and youtube.force-ssl permissions. No connection was saved.");
       if (!token.refresh_token) throw new Error("Google did not return an offline refresh token. Revoke this app's access in your Google Account and reconnect with consent.");
       const encrypted = await encryptMetaToken(token.refresh_token,env);
       const expiry = token.expires_in ? new Date(Date.now()+Number(token.expires_in)*1000).toISOString() : null;

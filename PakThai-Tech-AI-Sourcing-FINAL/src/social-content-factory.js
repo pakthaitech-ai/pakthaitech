@@ -35,10 +35,18 @@ function clean(value, max) {
   return String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-function validCaption(value, title, max) {
-  const caption = clean(value, max);
-  if (!caption || !caption.toLowerCase().includes(clean(title, 180).toLowerCase())) return "";
+function validCaption(value, title, max, repairedTitleFields = null, field = "") {
+  const exactTitle = clean(title, 180);
+  const raw = clean(value, 5000);
+  if (!raw || !exactTitle || exactTitle.length > max) return "";
+  // Models sometimes omit the catalog title or place it after the platform limit.
+  // Put the verified source title first instead of discarding the entire AI pack.
+  const titleAlreadyVisible = raw.slice(0, max).toLowerCase().includes(exactTitle.toLowerCase());
+  const normalized = titleAlreadyVisible ? raw : exactTitle + " — " + raw;
+  const caption = clean(normalized, max);
+  if (!caption || !caption.toLowerCase().includes(exactTitle.toLowerCase())) return "";
   if (/\b(in stock|available now|warranty|guaranteed|discount|on sale|free delivery|authentic|original product)\b/i.test(caption)) return "";
+  if (!titleAlreadyVisible && Array.isArray(repairedTitleFields)) repairedTitleFields.push(field);
   return caption;
 }
 
@@ -81,16 +89,17 @@ export async function generateSocialCopy(ai, product, fallbackDrafts, diagnostic
     if (!rawText) return fail("empty_model_response");
     const parsed = parseObject(rawText);
     if (!parsed) return fail("invalid_json_response");
+    const repairedTitleFields = [];
     const copy = {
-      facebook: validCaption(parsed.facebook?.caption, title, 500),
-      instagram: validCaption(parsed.instagram?.caption, title, 600),
-      threads: validCaption(parsed.threads?.caption, title, 350),
-      x: validCaption(parsed.x?.caption, title, 240),
-      google_business: validCaption(parsed.google_business?.caption, title, 500),
-      tiktok: validCaption(parsed.tiktok?.caption, title, 350),
+      facebook: validCaption(parsed.facebook?.caption, title, 500, repairedTitleFields, "facebook"),
+      instagram: validCaption(parsed.instagram?.caption, title, 600, repairedTitleFields, "instagram"),
+      threads: validCaption(parsed.threads?.caption, title, 350, repairedTitleFields, "threads"),
+      x: validCaption(parsed.x?.caption, title, 240, repairedTitleFields, "x"),
+      google_business: validCaption(parsed.google_business?.caption, title, 500, repairedTitleFields, "google_business"),
+      tiktok: validCaption(parsed.tiktok?.caption, title, 350, repairedTitleFields, "tiktok"),
       tiktok_script: clean(parsed.tiktok?.video_script, 650),
-      youtube_title: clean(parsed.youtube?.title, 95),
-      youtube_description: clean(parsed.youtube?.description, 700),
+      youtube_title: validCaption(parsed.youtube?.title, title, 95, repairedTitleFields, "youtube_title"),
+      youtube_description: validCaption(parsed.youtube?.description, title, 700, repairedTitleFields, "youtube_description"),
       youtube_script: clean(parsed.youtube?.video_script, 650)
     };
     const captionFields = ["facebook", "instagram", "threads", "x", "google_business", "tiktok"];
@@ -125,7 +134,10 @@ export async function generateSocialCopy(ai, product, fallbackDrafts, diagnostic
       }
       return next;
     });
-    if (diagnostics && typeof diagnostics === "object") diagnostics.reason = "ok";
+    if (diagnostics && typeof diagnostics === "object") {
+      diagnostics.reason = "ok";
+      diagnostics.repaired_title_fields = repairedTitleFields;
+    }
     return drafts;
   } catch (error) {
     if (diagnostics && typeof diagnostics === "object") diagnostics.reason = /429|rate.?limit|quota|neurons/i.test(String(error?.message || "")) ? "model_rate_or_quota_limit" : /timeout|abort/i.test(String(error?.message || "")) ? "model_timeout" : "model_invocation_failed";

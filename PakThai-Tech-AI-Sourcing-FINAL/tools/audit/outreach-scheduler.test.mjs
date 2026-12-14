@@ -30,6 +30,15 @@ function makeDb(rows) {
   };
 }
 
+test("scheduled outreach is fail-closed without separate Owner authorization", async () => {
+  let touched = false;
+  const result = await runScheduledOutreach({ DB:{prepare(){touched=true;throw new Error("DB must not be touched while disabled");}} });
+  assert.equal(result.ok,true);
+  assert.equal(result.paused,true);
+  assert.equal(result.sent,0);
+  assert.match(result.reason,/disabled/i);
+  assert.equal(touched,false);
+});
 test("scheduled outreach automatically sends eligible emails and records sent status", async () => {
   const db = makeDb([
     { id: 11, company_name: "Supplier One", prospect_type: "seller", recipient: "sales1@example.com", market: "Thailand", status: "queued", touch_count: 0, next_action_at: new Date(Date.now() - 1000).toISOString() },
@@ -45,7 +54,7 @@ test("scheduled outreach automatically sends eligible emails and records sent st
     throw new Error(`Unexpected mocked fetch: ${url.href}`);
   };
   try {
-    const result = await runScheduledOutreach({ DB: db, GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" });
+    const result = await runScheduledOutreach({ OUTREACH_AUTOSEND_ENABLED: "true", DB: db, GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" });
     assert.equal(result.ok, true);
     assert.equal(result.prepared, 0);
     assert.equal(result.sent, 2);
@@ -72,7 +81,7 @@ test("scheduled outreach caps draft generation at three per run", async () => {
     throw new Error(`Unexpected mocked fetch: ${url.href}`);
   };
   try {
-    const result = await runScheduledOutreach({ DB: db, GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" });
+    const result = await runScheduledOutreach({ OUTREACH_AUTOSEND_ENABLED: "true", DB: db, GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" });
     assert.equal(result.prepared, 0);
     assert.equal(result.sent, 3);
     assert.equal(sendCount, 3);

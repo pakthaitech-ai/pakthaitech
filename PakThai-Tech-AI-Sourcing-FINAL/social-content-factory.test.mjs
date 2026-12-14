@@ -40,13 +40,19 @@ test("AI social copy rejects unsupported stock, warranty and discount claims", a
   assert.equal(diagnostics.reason, "unsupported_claim_facebook");
 });
 
-test("AI social copy rejects captions that omit the exact product title", async () => {
+test("AI social copy repairs omitted exact product titles without discarding the AI pack", async () => {
   const payload = validPayload();
-  payload.x.caption = "Best graphics card deals today.";
+  payload.facebook.caption = "Explore this catalog listing and check current details.";
+  payload.x.caption = "A concise component spotlight for your next build.";
   const ai = { async run() { return { response: JSON.stringify(payload) }; } };
   const diagnostics = {};
-  assert.equal(await generateSocialCopy(ai, product, fallback, diagnostics), null);
-  assert.equal(diagnostics.reason, "missing_product_title_x");
+  const result = await generateSocialCopy(ai, product, fallback, diagnostics);
+  assert.ok(result);
+  assert.equal(diagnostics.reason, "ok");
+  assert.deepEqual(diagnostics.repaired_title_fields, ["facebook", "x"]);
+  assert.match(result.find(x => x.platform === "facebook").caption, /^PakThai RTX Graphics Card — /);
+  assert.match(result.find(x => x.platform === "x").caption, /^PakThai RTX Graphics Card — /);
+  assert.ok(result.find(x => x.platform === "x").caption.length <= 240);
 });
 
 test("AI social copy falls back cleanly when the model is unavailable", async () => {

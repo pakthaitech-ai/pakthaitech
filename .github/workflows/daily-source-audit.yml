@@ -3,16 +3,17 @@ name: PakThai Daily Source Audit
 on:
   workflow_dispatch:
   schedule:
-    # 07:00 Pakistan Standard Time (UTC+5)
+    # Daily Pakistan morning audit; GitHub-hosted runner works while the Owner PC is off.
     - cron: "0 2 * * *"
   push:
     branches: [main]
     paths:
+      - ".github/workflows/daily-source-audit.yml"
       - "PakThai-Tech-AI-Sourcing-FINAL/src/**"
       - "PakThai-Tech-AI-Sourcing-FINAL/tools/**"
+      - "PakThai-Tech-AI-Sourcing-FINAL/wrangler.jsonc"
       - "PakThai-Tech-AI-Sourcing-FINAL/package.json"
       - "PakThai-Tech-AI-Sourcing-FINAL/package-lock.json"
-      - ".github/workflows/**"
 
 permissions:
   contents: read
@@ -23,100 +24,85 @@ concurrency:
 
 jobs:
   audit:
-    name: Tests and dependency security audit
-    runs-on: [self-hosted, Windows, X64]
+    name: Free-first tests, security and live checks
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: .
-        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File {0}
+        working-directory: PakThai-Tech-AI-Sourcing-FINAL
     steps:
-      - name: Runner shell smoke test
-        working-directory: .
-        run: |
-          Write-Output "Runner identity: $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"
-          Write-Output "Current directory: $((Get-Location).Path)"
-          Write-Output "Workspace exists: $(Test-Path 'C:\actions-runner\_work\pakthaitech\pakthaitech')"
-          Start-Sleep -Seconds 5
+      - name: Check out source
+        uses: actions/checkout@v6
 
-      - name: Prepare isolated source directory
-        working-directory: .
-        run: |
-          $source = 'C:\actions-runner\_work\pakthaitech\pakthaitech\source'
-          Write-Output "Preparing $source"
-          if (Test-Path $source) { Remove-Item -LiteralPath $source -Recurse -Force }
-          New-Item -ItemType Directory -Force -Path $source | Out-Null
-          Write-Output "Source directory exists: $(Test-Path $source)"
-
-      - name: Clone source repository
-        working-directory: .
-        timeout-minutes: 10
-        run: |
-          $git = 'C:\Program Files\Git\cmd\git.exe'
-          $source = 'C:\actions-runner\_work\pakthaitech\pakthaitech\source'
-          $env:GIT_TERMINAL_PROMPT = '0'
-          & $git -c http.sslBackend=openssl -c core.longpaths=true clone --filter=blob:none --no-checkout --depth 1 --single-branch --branch main https://github.com/pakthaitech-ai/pakthaitech.git $source
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Configure sparse checkout
-        working-directory: .
-        run: |
-          $git = 'C:\Program Files\Git\cmd\git.exe'
-          $source = 'C:\actions-runner\_work\pakthaitech\pakthaitech\source'
-          $patterns = @(
-            '/.github/workflows/',
-            '/PakThai-Tech-AI-Sourcing-FINAL/',
-            '!/PakThai-Tech-AI-Sourcing-FINAL/_MASTER_CONTROL/snapshot/',
-            '/PakThai-Store-DEPLOY/'
-          )
-          & $git -c core.longpaths=true -C $source sparse-checkout set --no-cone $patterns
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Checkout source files
-        working-directory: .
-        run: |
-          $git = 'C:\Program Files\Git\cmd\git.exe'
-          $source = 'C:\actions-runner\_work\pakthaitech\pakthaitech\source'
-          & $git -c core.longpaths=true -C $source checkout --detach HEAD
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $git -c safe.directory=* -C $source rev-parse HEAD
-
-      - name: Confirm Node.js and npm
-        working-directory: source/PakThai-Tech-AI-Sourcing-FINAL
-        run: |
-          & 'C:\Program Files\nodejs\node.exe' --version
-          & 'C:\Program Files\nodejs\npm.cmd' --version
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
 
       - name: Install locked dependencies
-        id: install
-        working-directory: source/PakThai-Tech-AI-Sourcing-FINAL
-        run: |
-          & 'C:\Program Files\nodejs\npm.cmd' ci --no-audit --no-fund
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: npm ci --no-audit --no-fund
 
-      - name: Run project test suite
-        working-directory: source/PakThai-Tech-AI-Sourcing-FINAL
-        run: |
-          & 'C:\Program Files\nodejs\npm.cmd' test
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run full test suite and dashboard validator
+        run: npm test
 
-      - name: Run production dependency audit
-        if: always() && steps.install.outcome == 'success'
-        working-directory: source/PakThai-Tech-AI-Sourcing-FINAL
-        run: |
-          & 'C:\Program Files\nodejs\npm.cmd' audit --omit=dev --audit-level=moderate
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run dependency security audit
+        run: npm audit --audit-level=moderate
 
-      - name: Run complete dependency audit
-        if: always() && steps.install.outcome == 'success'
-        working-directory: source/PakThai-Tech-AI-Sourcing-FINAL
+      - name: Validate Worker and Store source syntax
+        shell: bash
         run: |
-          $env:PATH = 'C:\Program Files\nodejs;' + $env:PATH
-          $report = Join-Path $env:RUNNER_TEMP "pakthai-npm-audit-full-$env:GITHUB_RUN_NUMBER.json"
-          cmd.exe /c "npm audit --json > `"$report`""
-          $auditExit = $LASTEXITCODE
-          & 'C:\Program Files\nodejs\node.exe' -e "const p=JSON.parse(require('node:fs').readFileSync(process.argv[1],'utf8')); console.log(JSON.stringify(p.metadata?.vulnerabilities ?? {},null,2));" "$report"
-          $nodeExit = $LASTEXITCODE
-          if ($nodeExit -ne 0) { exit $nodeExit }
-          Write-Output "Full audit JSON saved to $report"
-          if ($auditExit -ne 0) { exit $auditExit }
+          set -euo pipefail
+          node --check src/worker.js
+          node --check src/social-publishing.js
+          node --check src/outreach-scheduler.js
+          node --check src/tiktok-oauth.js
+          node --check src/youtube-oauth.js
+          node --check ../PakThai-Store-DEPLOY/app.js
+          node --check ../PakThai-Store-DEPLOY/functions/catalog.js
+          node -e "JSON.parse(require('node:fs').readFileSync('../PakThai-Store-DEPLOY/manifest.webmanifest','utf8')); console.log('Store manifest JSON valid')"
+
+      - name: Validate Cloudflare deployment bundle
+        run: npx wrangler deploy --dry-run
+
+      - name: Check public production routes (read-only)
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const checks = [
+            ['Worker health', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/health', 200],
+            ['Worker catalog', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/catalog', 200],
+            ['Store homepage', 'https://pakthai-tech-store.pages.dev/', 200],
+            ['Privacy policy', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/privacy-policy', 200],
+            ['Terms of use', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/terms-of-use', 200],
+            ['Client SaaS page', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/saas', 200],
+            ['Owner social endpoint remains protected', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/social-publishing/status', 401],
+            ['Owner outreach endpoint remains protected', 'https://pakthai-ai-sourcing.pakthaitech.workers.dev/api/outreach/status', 401]
+          ];
+          let failed = false;
+          for (const [label, url, expected] of checks) {
+            try {
+              const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+              console.log(`${response.status} ${label} (expected ${expected})`);
+              if (response.status !== expected) failed = true;
+            } catch (error) {
+              failed = true;
+              console.error(`FAILED ${label}: ${error.message}`);
+            }
+          }
+          if (failed) process.exit(1);
+          NODE
+
+      - name: Deploy validated Worker from GitHub (only when deployment secrets exist)
+        if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
+            echo "::warning::Cloudflare deploy skipped. Add repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to enable PC-independent deploys. Tests and live checks passed."
+            exit 0
+          fi
+          npx wrangler deploy

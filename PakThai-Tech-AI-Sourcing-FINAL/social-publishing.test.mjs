@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOCIAL_PLATFORMS, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, socialPublishFailureStatus, youtubeVideoBuilderStatus, runFacebookCaptionRepair, runScheduledSocialPublisher } from './src/social-publishing.js';
+import { SOCIAL_PLATFORMS, SOCIAL_AUTOPUBLISH_PLATFORMS, SOCIAL_AUTOPUBLISH_DAILY_LIMIT, SOCIAL_AUTOPUBLISH_RETRY_COOLDOWN_MINUTES, buildPlatformDrafts, pakistanDateParts, scheduledFacebookSlot, socialPublishFailureStatus, youtubeVideoBuilderStatus, runFacebookCaptionRepair, runScheduledSocialPublisher } from './src/social-publishing.js';
 import { encryptMetaToken } from './src/meta-oauth.js';
 
 test('scheduled public publishing is OFF by default and preserves drafts', async () => {
@@ -8,6 +8,29 @@ test('scheduled public publishing is OFF by default and preserves drafts', async
   assert.equal(result.ok, true);
   assert.equal(result.skipped, true);
   assert.match(result.reason, /disabled/i);
+});
+
+test('standing auto-publish allowlist is five posts per day on Facebook, Instagram and Threads only', async () => {
+  assert.deepEqual(SOCIAL_AUTOPUBLISH_PLATFORMS, ['facebook','instagram','threads']);
+  assert.equal(SOCIAL_AUTOPUBLISH_DAILY_LIMIT, 5);
+  assert.equal(SOCIAL_AUTOPUBLISH_RETRY_COOLDOWN_MINUTES, 60);
+  const queries=[];
+  const db={
+    prepare(sql){let args=[];const statement={
+      bind(...values){args=values;return statement;},
+      async first(){if(sql.includes('SELECT id FROM social_posts WHERE post_date=?')){queries.push({sql,args});return null;}return null;},
+      async all(){return {results:[]};},
+      async run(){return {meta:{changes:0}};}
+    };return statement;},
+    async batch(){return []}
+  };
+  const result=await runScheduledSocialPublisher({SOCIAL_AUTOPUBLISH_ENABLED:'true',DB:db},new Date('2026-12-10T07:50:00.000Z'));
+  assert.equal(result.slot,1);
+  assert.equal(result.daily_limit_per_platform,5);
+  assert.deepEqual(result.platforms.map(x=>x.platform),['facebook','instagram','threads']);
+  assert.deepEqual(queries.map(x=>x.args[1]),['facebook','instagram','threads']);
+  assert.ok(queries.every(x=>x.args[2] >= 1 && x.args[2] <= 5));
+  assert.ok(queries.every(x=>x.sql.includes("updated_at<=datetime('now',?)") && x.args[3]==='-60 minutes'));
 });
 
 test('social engine prepares one distinct draft for all seven requested destinations', () => {

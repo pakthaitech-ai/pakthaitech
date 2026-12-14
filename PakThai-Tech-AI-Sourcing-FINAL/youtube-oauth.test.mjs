@@ -7,7 +7,9 @@ import { handleYouTubeOAuth } from "./src/youtube-oauth.js";
 import { decryptMetaToken } from "./src/meta-oauth.js";
 
 const BASE = "https://pakthai-ai-sourcing.pakthaitech.workers.dev";
-const SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+const UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+const EDIT_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
+const SCOPE = UPLOAD_SCOPE + " " + EDIT_SCOPE;
 
 function d1(sqlite) {
   return {
@@ -78,7 +80,7 @@ test("YouTube status is Owner-only and never exposes credentials or refresh toke
   } finally { sqlite.close(); }
 });
 
-test("YouTube OAuth start binds random one-time state to Owner session and requests only youtube.upload", async () => {
+test("YouTube OAuth start binds random one-time state to Owner session and requests upload and video-edit scopes", async () => {
   const { env, sqlite } = await setup();
   try {
     const denied = await handleYouTubeOAuth(new Request(BASE + "/oauth/youtube/start"), env);
@@ -145,6 +147,7 @@ test("YouTube callback consumes state once and stores only an encrypted refresh 
     const body = await status.json();
     assert.equal(body.connected, true);
     assert.equal(body.upload_scope_granted, true);
+    assert.equal(body.edit_scope_granted, true);
     assert.equal(body.publishing_enabled, false);
     assert.equal(JSON.stringify(body).includes("plain-refresh-token"), false);
   } finally { globalThis.fetch = originalFetch; sqlite.close(); }
@@ -164,7 +167,7 @@ test("YouTube callback rejects a grant missing youtube.upload and saves no conne
     callbackUrl.searchParams.set("code", "mock-code");
     const response = await handleYouTubeOAuth(new Request(callbackUrl), env);
     assert.equal(response.status, 502);
-    assert.match(await response.text(), /did not grant the required youtube.upload scope/);
+    assert.match(await response.text(), /must grant youtube.upload and youtube.force-ssl permissions/);
     const row = await env.DB.prepare("SELECT id FROM youtube_social_connections WHERE id=1").first();
     assert.equal(row, null);
   } finally { globalThis.fetch = originalFetch; sqlite.close(); }
@@ -177,7 +180,7 @@ test("YouTube callback rejects a missing offline refresh token", async () => {
     const cookie = await ownerCookie(env);
     const auth = await start(env, cookie);
     const state = new URL(auth.headers.get("location")).searchParams.get("state");
-    globalThis.fetch = async () => Response.json({ access_token: "access", scope: SCOPE, expires_in: 3600 });
+    globalThis.fetch = async () => Response.json({ access_token: "access", scope: "openid " + SCOPE, expires_in: 3600 });
     const callbackUrl = new URL(BASE + "/oauth/youtube/callback");
     callbackUrl.searchParams.set("state", state);
     callbackUrl.searchParams.set("code", "mock-code");

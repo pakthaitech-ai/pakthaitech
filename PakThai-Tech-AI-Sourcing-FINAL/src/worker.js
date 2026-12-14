@@ -23,7 +23,7 @@ import { handleWhatsAppSend } from './whatsapp-sender.js';
 import { handleWhatsAppPartnerInbound, sendQueuedPartnerLeadInFreeWindow } from './whatsapp-free-window.js';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { handleTwilioSms } from './twilio-sms.js';
-import { handleSocialPublishingPage, handleSocialPublishingRequest, handleSocialImageProxy, runFacebookCaptionRepair, runScheduledSocialDraft, runScheduledSocialPublisher } from './social-publishing.js';
+import { handleSocialPublishingPage, handleSocialPublishingRequest, handleSocialImageProxy, runScheduledSocialDraft, runScheduledSocialPublisher } from './social-publishing.js';
 import { handleAIAdvertisingPage, handleAIAdvertisingRequest } from './ai-advertising.js';
 import { handleOwnerPublicityPage, handleOwnerPublicityRequest } from './owner-publicity.js';
 import { handleSaasPublicRoute } from './saas-core.js';
@@ -31,6 +31,7 @@ import { publicBrandPage } from './public-brand.js';
 import { termsOfUsePage } from './terms-of-use.js';
 import { privacyPolicyPage } from './privacy-policy.js';
 import { extractCatalogSpecifications } from './catalog-specs.js';
+import { scheduledMaintenancePolicy } from './scheduled-job-policy.js';
 
 // Owner review - no active country partner: preserve the explicit Owner-review fallback when routing has no active partner.
 const BROWSER_PUSH_SW = `self.addEventListener('push',event=>{let d={};try{d=event.data?event.data.json():{}}catch(_){d={body:event.data?event.data.text():'You have a PakThai Tech update.'}};event.waitUntil(self.registration.showNotification(String(d.title||'PAKTHAI TECH'),{body:String(d.body||'You have a new owner dashboard update.'),icon:'https://pakthai-tech-store.pages.dev/icons/icon-192.png',badge:'https://pakthai-tech-store.pages.dev/icons/icon-192.png',data:{url:'/'},tag:'pakthai-owner-update',renotify:false}));});self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const all=await clients.matchAll({type:'window',includeUncontrolled:true});for(const c of all){if(new URL(c.url).origin===self.location.origin){await c.focus();return;}}await clients.openWindow('/owner');})());});`;
@@ -4607,23 +4608,16 @@ export default {
     const cron = String(event?.cron || "").trim();
     if (cron === "*/10 * * * *") {
       const scheduledAt = new Date(Number(event?.scheduledTime || Date.now()));
-      const minute = scheduledAt.getUTCMinutes();
+      const policy = scheduledMaintenancePolicy(event);
       // Cloudflare Cron runs independently of the Owner browser or local PC.
-      // Daily drafts catch up once; scheduled publishers retry transient failures until the next slot.
+      // Drafts are date-keyed; publishers are capped to five Pakistan-time slots on three allowlisted platforms.
       ctx.waitUntil(runScheduledSocialDraft(env, scheduledAt));
       ctx.waitUntil(runScheduledSocialPublisher(env, scheduledAt));
-      if (minute === 0) {
-        ctx.waitUntil(runScheduledProspectDiscovery(env));
-        ctx.waitUntil(runFacebookCaptionRepair(env));
-      } else if (minute === 10) {
-        ctx.waitUntil(runAIProspectScreening(env));
-      } else if (minute === 20) {
-        ctx.waitUntil(runAIBuyerProspectScreening(env));
-      } else if (minute === 30) {
-        ctx.waitUntil(runScheduledPhase2(env));
-      } else if (minute === 40) {
-        ctx.waitUntil(runGmailAutoReply(env));
-      }
+      if (policy.runProspectDiscovery) ctx.waitUntil(runScheduledProspectDiscovery(env));
+      if (policy.runSellerAiScreening) ctx.waitUntil(runAIProspectScreening(env));
+      if (policy.runBuyerAiScreening) ctx.waitUntil(runAIBuyerProspectScreening(env));
+      if (policy.runPhase2) ctx.waitUntil(runScheduledPhase2(env));
+      if (policy.runGmailAutoReply && String(env.EMAIL_AUTO_REPLY_ENABLED || 'false').toLowerCase() === 'true') ctx.waitUntil(runGmailAutoReply(env));
       return;
     }
     if (cron === "0 4 * * *") {

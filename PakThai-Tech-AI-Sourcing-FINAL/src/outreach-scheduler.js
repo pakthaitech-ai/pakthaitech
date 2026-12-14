@@ -171,6 +171,10 @@ async function findReply(env, token, row) {
 }
 
 export async function runScheduledOutreach(env) {
+  // Cold outreach is a separate external-contact permission. Social publishing approval does not enable it.
+  if (String(env.OUTREACH_AUTOSEND_ENABLED || "false").toLowerCase() !== "true") {
+    return { ok:true, paused:true, ran_at:new Date().toISOString(), prepared:0, sent:0, checked:0, skipped:0, reason:"Automatic prospect outreach is disabled; no email is sent without separate Owner authorization." };
+  }
   const now = new Date();
   const nowIso = now.toISOString();
   const summary = {ok:true,paused:false,ran_at:nowIso,prepared:0,sent:0,checked:0,skipped:0,reason:"No eligible outreach was sent."};
@@ -254,7 +258,7 @@ export async function handleOutreachRequest(request, env) {
     return json(await runScheduledOutreach(env));
   }
   if (url.pathname === "/api/outreach/status" && request.method === "GET") {
-    const enabled = true;
+    const enabled = String(env.OUTREACH_AUTOSEND_ENABLED || "false").toLowerCase() === "true";
     const [rows,last] = await Promise.all([
       env.DB.prepare("SELECT id,company_name,prospect_type,recipient,market,status,touch_count,first_sent_at,last_sent_at,next_action_at,replied_at,last_error FROM outreach_campaigns ORDER BY id").all(),
       env.DB.prepare("SELECT value FROM settings WHERE key='outreach_last_status'").first()
