@@ -4613,6 +4613,7 @@ export default {
       // Drafts are date-keyed; publishers are capped to five Pakistan-time slots on three allowlisted platforms.
       ctx.waitUntil(runScheduledSocialDraft(env, scheduledAt));
       ctx.waitUntil(runScheduledSocialPublisher(env, scheduledAt));
+      if (policy.runCatalogSync) ctx.waitUntil(runScheduledCatalogSync(env));
       if (policy.runProspectDiscovery) ctx.waitUntil(runScheduledProspectDiscovery(env));
       if (policy.runSellerAiScreening) ctx.waitUntil(runAIProspectScreening(env));
       if (policy.runBuyerAiScreening) ctx.waitUntil(runAIBuyerProspectScreening(env));
