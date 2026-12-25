@@ -53,7 +53,10 @@ test("public /api/catalog returns only storefront-safe fields", async () => {
 
 test("public storefront catalog limit includes all current products with room to grow", () => {
   const source = readFileSync(new URL("../../src/worker.js", import.meta.url), "utf8");
-  assert.match(source, /ORDER BY available DESC, title COLLATE NOCASE ASC\s+LIMIT 1000/);
+  const start = source.indexOf('if (request.method === "GET" && url.pathname === "/api/catalog")');
+  const end = source.indexOf("const saasPublicResponse", start);
+  assert.ok(start >= 0 && end > start, "public catalog route must be located");
+  assert.match(source.slice(start, end), /LIMIT 1000/);
 });
 
 test("authenticated sourcing products endpoint remains protected", async () => {

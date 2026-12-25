@@ -4705,7 +4705,7 @@ export default {
             FROM products
             WHERE title IS NOT NULL AND TRIM(title) <> ''
             ORDER BY available DESC, title COLLATE NOCASE ASC
-            LIMIT 500
+            LIMIT 1000
           `).all();
           const products = (rows.results || []).map(p => ({
             id: p.id,
