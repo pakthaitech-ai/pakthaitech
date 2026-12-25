@@ -64,9 +64,14 @@ test("Thailand and Korea buyer discovery tries all listed Overpass endpoints", (
 
 test("store order-request failure is honest and does not fall back to WhatsApp-only delivery", () => {
   const app = read(store + "app.js");
+  const html = read(store + "index.html");
   assert.match(app, /Request not recorded/);
   assert.match(app, /Your form details are still here/);
   assert.doesNotMatch(app, /WhatsApp request ready/);
+  assert.doesNotMatch(app, /requested_price_pkr:Number\(currentOrder\.price\)/, "catalog display price must not be stored as customer's target price");
+  assert.match(app, /escapeHtml\(detail\)/, "safe API validation detail should help customers correct their form");
+  assert.match(html, /type="tel" inputmode="tel" autocomplete="tel"/);
+  assert.match(html, /aria-live="polite"/);
 });
 
 test("paused WhatsBox handlers remain syntax-safe without duplicate lexical declarations", () => {
@@ -103,7 +108,7 @@ test('store catalog uses same-origin Pages proxy and invalidates the stale servi
   const html = read(store + 'index.html');
   assert.match(app, /const SOURCE='\/catalog';/);
   assert.doesNotMatch(app, /const SOURCE='https:\/\/pakthai-ai-sourcing\.pakthaitech\.workers\.dev\/api\/catalog';/);
-  assert.ok(sw.includes('pakthai-store-shell-v5'));
-  assert.ok(sw.includes('/app.js?v=20261210-u4-specs-1'));
-  assert.ok(html.includes('/app.js?v=20261210-u4-specs-1'));
+  assert.ok(sw.includes('pakthai-store-shell-v6'));
+  assert.ok(sw.includes('/app.js?v=20261225-customer-intake-2'));
+  assert.ok(html.includes('/app.js?v=20261225-customer-intake-2'));
 });

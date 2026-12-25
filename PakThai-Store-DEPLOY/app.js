@@ -144,7 +144,7 @@ document.getElementById('orderForm').addEventListener('submit',async e=>{
   result.innerHTML='<span>Sending request to PakThai Tech...</span>';
   result.classList.remove('hidden');
   try{
-    const payload={website:document.getElementById('orderWebsite')?.value||'',customer_name:name,phone:contact,whatsapp:contact,country_code:document.getElementById('orderCountry')?.value||'',product_title:currentOrder.name,quantity:qty,requested_price_pkr:Number(currentOrder.price)||null,request_type:'order_request',customer_note:note};
+    const payload={website:document.getElementById('orderWebsite')?.value||'',customer_name:name,phone:contact,whatsapp:contact,country_code:document.getElementById('orderCountry')?.value||'',product_title:currentOrder.name,quantity:qty,request_type:'order_request',customer_note:note};
     const fingerprint=JSON.stringify(payload);
     if(!activeOrderRequestKey||activeOrderRequestFingerprint!==fingerprint){activeOrderRequestKey=(globalThis.crypto&&typeof crypto.randomUUID==='function')?crypto.randomUUID():'order-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);activeOrderRequestFingerprint=fingerprint;}
     payload.idempotency_key=activeOrderRequestKey;
@@ -156,7 +156,10 @@ document.getElementById('orderForm').addEventListener('submit',async e=>{
     result.innerHTML='<strong>Request received.</strong><br>Owner approval has been requested.<br><a class="inline-block btn rounded-lg px-4 py-2 mt-3" target="_blank" rel="noopener" href="https://wa.me/923007982289?text='+encodeURIComponent(msg)+'">Continue on WhatsApp</a>';
   }catch(err){
     trackStoreEvent('inquiry_failure');
-    result.innerHTML='<strong>Request not recorded.</strong><br><span class="muted">We could not save this request, and no message was sent. Please try submitting again or email <a href="mailto:pakthaitech@gmail.com">pakthaitech@gmail.com</a>. Your form details are still here.</span>';
+    const detail = err instanceof TypeError
+      ? 'Connection problem. Check your internet connection and retry.'
+      : String(err?.message || 'Please retry in a moment.').slice(0,180);
+    result.innerHTML='<strong>Request not recorded.</strong><br><span class="muted">'+escapeHtml(detail)+' No message was sent. Please correct the details or retry. Your form details are still here. You can also email <a href="mailto:pakthaitech@gmail.com">pakthaitech@gmail.com</a>.</span>';
   }finally{
     orderSubmissionInFlight=false;
   }

@@ -174,7 +174,7 @@ footer .muted{color:#60758d}
           <div id="orderStock" class="text-xs muted mt-1"></div>
         </div>
         <input id="orderName" required class="w-full bg-[#111827] border line rounded-xl px-4 py-3 outline-none focus:border-amber-500" placeholder="Your name">
-        <input id="orderContact" required class="w-full bg-[#111827] border line rounded-xl px-4 py-3 outline-none focus:border-amber-500" placeholder="Phone / WhatsApp">
+        <input id="orderContact" type="tel" inputmode="tel" autocomplete="tel" required class="w-full bg-[#111827] border line rounded-xl px-4 py-3 outline-none focus:border-amber-500" placeholder="Phone / WhatsApp">
         <label class="block"><span class="text-sm muted">Your country (for correct sourcing support)</span><select id="orderCountry" class="w-full mt-2 bg-[#111827] border line rounded-xl px-4 py-3 outline-none focus:border-amber-500"><option value="PK">Pakistan</option><option value="KR">South Korea</option><option value="MY">Malaysia</option><option value="AU">Australia</option><option value="SG">Singapore</option><option value="">Other / not listed</option></select></label>
         <input id="orderQty" type="number" min="1" value="1" required class="w-full bg-[#111827] border line rounded-xl px-4 py-3 outline-none focus:border-amber-500" placeholder="Quantity">
         <textarea id="orderNote" rows="3" class="w-full bg-[#111827] border line rounded-xl px-4 py-3 outline-none focus:border-amber-500" placeholder="Optional note"></textarea>
@@ -182,7 +182,7 @@ footer .muted{color:#60758d}
           <button class="btn rounded-xl px-5 py-3" type="submit">Submit Request</button>
           <button class="pill rounded-xl px-5 py-3" type="button" data-action="close-order">Back</button>
         </div>
-        <div id="orderResult" class="hidden rounded-xl border line p-4 text-sm"></div>
+        <div id="orderResult" class="hidden rounded-xl border line p-4 text-sm" role="status" aria-live="polite"></div>
       </form>
     </div>
   </div>
@@ -210,7 +210,7 @@ footer .muted{color:#60758d}
 <section id="payment" class="max-w-7xl mx-auto px-4 py-8 pb-16"><div class="card rounded-3xl p-6 md:p-8"><h2 class="text-3xl font-black">Payment</h2><p class="muted mt-2">For local bank transfer, scan the verified Bank Alfalah Islamic QR below. Please confirm the final order amount with PakThai Tech before paying.</p><div class="mt-6 max-w-xl mx-auto"><div class="card rounded-2xl p-5"><div class="text-sm muted text-center">Bank Alfalah Islamic · Raast / Bank Transfer</div><div class="mt-4 rounded-2xl bg-white p-4 max-w-sm mx-auto"><img src="/assets/bank-alfalah-payment-qr.png?v=20261117" alt="Bank Alfalah Islamic payment QR for WAQAR AHMAD, account ending 4366" class="w-full h-auto rounded-xl" width="440" height="540" loading="lazy"></div><div class="text-center font-bold mt-4">Bank Alfalah Limited</div><div class="text-center mt-1">Account title: WAQAR AHMAD</div><div class="text-sm muted text-center mt-2">Account ending 4366 · Scan the QR to transfer payment</div><p class="text-xs muted text-center mt-4">After payment, share the transaction receipt with PakThai Tech through our official WhatsApp support. Never share your banking PIN, OTP or password.</p><div class="text-center mt-4"><a class="btn rounded-xl px-4 py-2 text-sm" href="https://wa.me/923007982289" target="_blank" rel="noopener noreferrer">Share payment receipt on WhatsApp</a></div></div></div></div></section>
 </main>
 <footer class="border-t line"><div class="max-w-7xl mx-auto px-4 py-8 flex flex-col md:flex-row justify-between gap-4 text-sm"><div><div class="font-extrabold">PakThai Tech</div><div class="muted mt-1">Gaming hardware • PC components • custom builds</div></div><div class="muted">© 2026 PakThai Tech</div><div class="mt-2 flex flex-wrap gap-4"><a href="/privacy-policy.html">Privacy Policy</a><a href="/data-deletion.html">Data Deletion</a><a href="/terms.html">Terms of Use</a></div></div></footer>
-<script src="/app.js?v=20261210-u4-specs-1" defer></script>
+<script src="/app.js?v=20261225-customer-intake-2" defer></script>
 
 <!-- PakThai Tech in-page Crisp chat -->
 <div id="crispModal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm p-3 md:p-6">
