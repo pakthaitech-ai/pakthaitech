@@ -51,6 +51,11 @@ test("public /api/catalog returns only storefront-safe fields", async () => {
   assert.equal("priority" in body.products[0], false);
 });
 
+test("public storefront catalog limit includes all current products with room to grow", () => {
+  const source = readFileSync(new URL("../../src/worker.js", import.meta.url), "utf8");
+  assert.match(source, /ORDER BY available DESC, title COLLATE NOCASE ASC\s+LIMIT 1000/);
+});
+
 test("authenticated sourcing products endpoint remains protected", async () => {
   const response = await worker.fetch(new Request("https://worker.test/api/products"), makeEnv());
   assert.equal(response.status, 401);

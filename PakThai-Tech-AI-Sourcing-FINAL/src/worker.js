@@ -4661,7 +4661,7 @@ export default {
             FROM products
             WHERE title IS NOT NULL AND TRIM(title) <> ''
             ORDER BY available DESC, title COLLATE NOCASE ASC
-            LIMIT 500
+            LIMIT 1000
           `).all();
           const xml = (value) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
           const items = (rows.results || []).filter(p => Number(p.price_pkr) > 0).map(p => {
